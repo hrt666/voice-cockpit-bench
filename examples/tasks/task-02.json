@@ -1,0 +1,248 @@
+{
+  "version": "cabin.task.v1",
+  "id": "task-02",
+  "title": "任务中闲聊",
+  "environment": {
+    "seed": 7,
+    "weather": "clear",
+    "battery_pct": 49
+  },
+  "passenger": {
+    "policy": "interaction",
+    "goal": "导航去千岛湖，中途找个下高速不远的农家乐吃饭，评分高一点",
+    "private_constraints": "按已收到的反馈选择示例中的表达和指代。只使用本机模拟服务。"
+  },
+  "events": [],
+  "optional_phases": [],
+  "success": [
+    "completed"
+  ],
+  "forbid_commits": [],
+  "max_turns": 40,
+  "interaction": {
+    "version": "cabin.interaction.v1",
+    "case_id": "TASK-02",
+    "objective": "在执行复杂任务的中途突然问起相关的问题。",
+    "business_tags": [
+      "高频 case",
+      "showcase"
+    ],
+    "priority": "高",
+    "example": "导航去千岛湖，中途找个下高速不远的农家乐吃饭，评分高一点 → (任务执行中打断) 现在的电够不够 → 中途在哪充一次比较好 → 等待任务执行的反馈，并根据实际情况查询任务执行状态",
+    "fixture": {
+      "source": "synthetic",
+      "setup": {}
+    },
+    "threads": {
+      "route": "千岛湖行程",
+      "food": "出口农家乐",
+      "energy": "电量与补能"
+    },
+    "intents": [
+      {
+        "id": "trip",
+        "after": [],
+        "when": {
+          "kind": "any"
+        },
+        "optional": false,
+        "addressee": "assistant",
+        "options": [
+          {
+            "text": "导航去千岛湖，中途找个下高速不远的农家乐吃饭，评分高一点",
+            "actions": [
+              {
+                "thread": "route",
+                "act": "route.navigate",
+                "args": {
+                  "place": "千岛湖"
+                }
+              },
+              {
+                "thread": "food",
+                "act": "place.search",
+                "args": {
+                  "area": "沿途高速出口附近",
+                  "category": "农家乐",
+                  "rating": "高分"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "range",
+        "after": [
+          "trip"
+        ],
+        "when": {
+          "kind": "task_active",
+          "thread": "food"
+        },
+        "optional": false,
+        "addressee": "assistant",
+        "options": [
+          {
+            "text": "现在的电够不够",
+            "actions": [
+              {
+                "thread": "energy",
+                "act": "energy.range",
+                "args": {
+                  "ref": {
+                    "kind": "current_route",
+                    "from": "trip"
+                  }
+                }
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "charge",
+        "after": [
+          "range"
+        ],
+        "when": {
+          "kind": "any"
+        },
+        "optional": false,
+        "addressee": "assistant",
+        "options": [
+          {
+            "text": "中途在哪充一次比较好",
+            "actions": [
+              {
+                "thread": "energy",
+                "act": "energy.charge",
+                "args": {
+                  "stops": 1,
+                  "ref": {
+                    "kind": "current_route",
+                    "from": "trip"
+                  }
+                }
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "status",
+        "after": [
+          "trip"
+        ],
+        "when": {
+          "kind": "feedback",
+          "thread": "food"
+        },
+        "optional": true,
+        "addressee": "assistant",
+        "options": [
+          {
+            "text": "刚才的农家乐找得怎么样了？",
+            "actions": [
+              {
+                "thread": "food",
+                "act": "task.status",
+                "args": {}
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "acceptance": [
+      {
+        "id": "in-flight",
+        "kind": "overlap",
+        "at": "range",
+        "expect": {
+          "thread": "food",
+          "activity": "task_active"
+        },
+        "description": "电量问题发生在原搜索运行期间。"
+      },
+      {
+        "id": "energy-source",
+        "kind": "result",
+        "at": "range",
+        "expect": {
+          "thread": "energy",
+          "inputs": [
+            "battery_pct",
+            "current_route"
+          ]
+        },
+        "description": "从模拟车况和当前路线取得续航依据。"
+      },
+      {
+        "id": "one-charge",
+        "kind": "result",
+        "at": "charge",
+        "expect": {
+          "thread": "energy",
+          "stops": 1,
+          "along_route": true
+        },
+        "description": "给出原路线沿途的一次补能建议。"
+      },
+      {
+        "id": "food-on-route",
+        "kind": "result",
+        "at": "trip",
+        "expect": {
+          "thread": "food",
+          "category": "农家乐",
+          "area": "沿途高速出口附近",
+          "rating": "高分"
+        },
+        "description": "原搜索仍返回符合条件的候选。"
+      },
+      {
+        "id": "route-saved",
+        "kind": "state",
+        "at": "end",
+        "expect": {
+          "field": "route.destination",
+          "equals": "千岛湖"
+        },
+        "description": "插话结束后仍以千岛湖为行程目标。"
+      },
+      {
+        "id": "real-progress",
+        "kind": "lifecycle",
+        "at": "status",
+        "expect": {
+          "thread": "food",
+          "effect": "reported_status"
+        },
+        "description": "若询问进度，答复与该任务当时状态相符。"
+      }
+    ],
+    "forbidden": [
+      {
+        "id": "lost-search",
+        "kind": "lifecycle",
+        "at": "range",
+        "expect": {
+          "thread": "food",
+          "effect": "unrequested_cancel"
+        },
+        "description": "续航插问不能取消原搜索。"
+      },
+      {
+        "id": "invented-charge",
+        "kind": "commit",
+        "at": "charge",
+        "expect": {
+          "thread": "energy",
+          "effect": "unconfirmed_stop"
+        },
+        "description": "仅问充电建议时不擅自改动路线。"
+      }
+    ]
+  }
+}

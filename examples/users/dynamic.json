@@ -1,0 +1,8 @@
+{
+  "version": "cabin.user.v1",
+  "mode": "dynamic",
+  "channel": "text",
+  "provider": "rules",
+  "preferences": "随性，喜欢听歌，怕热，路上想了解目的地，快到时给小林打个电话。",
+  "style": "自然表达。"
+}

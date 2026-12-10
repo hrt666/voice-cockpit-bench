@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>实验运行台 · 座舱实验台</title>
+<link rel="stylesheet" href="/assets/tasks.css">
+<link rel="stylesheet" href="/assets/experiments.css">
+<script src="/assets/experiments.js" defer></script>
+</head>
+<body>
+<header><div class="bar"><strong class="brand">座舱实验台</strong><nav aria-label="工作台"><a href="/">座舱控制台</a><a href="/tasks">任务剧本</a><a href="/experiments" aria-current="page">实验运行台</a><a href="/replay">评测与回放</a></nav><span class="local">本机模拟</span></div></header>
+<main>
+  <div class="hero"><h1>实验运行台</h1><p>给一个场景配置输入和助手，用实际车机提交比较每次运行。</p></div>
+  <div class="layout">
+    <section class="box" aria-labelledby="setup-title"><div class="head"><h2 id="setup-title">实验配置</h2><span id="arm-count" class="hint"></span></div>
+      <fieldset id="setup" class="pad" disabled>
+        <label>评测场景<select id="scene"></select></label>
+        <p class="hint context" id="compatibility"></p>
+        <div id="fixed-input">
+          <label>录音种子<select id="recording"></select></label>
+          <div class="file-row"><label class="upload">导入 WAV<input type="file" id="wav" accept=".wav,audio/wav,audio/x-wav"></label><span class="hint">16 kHz · 单声道 · PCM16 · 最长 30 秒</span></div>
+          <p class="digest" id="wav-digest"></p>
+          <fieldset class="seats"><legend>可信座位</legend><div class="checks">
+            <label><input type="checkbox" name="seat" value="driver" checked>主驾</label>
+            <label><input type="checkbox" name="seat" value="passenger">副驾</label>
+            <label><input type="checkbox" name="seat" value="unknown">未知</label></div></fieldset>
+        </div>
+        <div id="text-input" hidden>
+          <label>用户模式<select id="text-mode"><option value="dynamic">动态 Agent 用户</option><option value="human">已完成的真人输入</option></select></label>
+          <div id="human-input" hidden><p id="human-note" class="hint"></p><a href="/tasks#human">打开真人用户工作台</a></div>
+        <div id="dynamic-input">
+          <label>用户种子<input id="seeds" placeholder="例如 7, 11" aria-describedby="seed-hint"></label>
+          <p id="seed-hint" class="hint">多个整数用逗号分隔。相同种子的乘员仍会根据助手回复改变下一轮台词。</p>
+          <label>用户策略<select id="provider"></select></label>
+          <label>乘员私有偏好<textarea id="persona" rows="2" maxlength="2000"></textarea></label>
+          <label>一句话表达风格<input id="style" maxlength="160"></label>
+        </div></div>
+        <div class="section-title"><h3>被测助手</h3><button type="button" id="add-arm">添加对照助手</button></div>
+        <div id="arms"></div>
+        <p id="assistant-error" class="hint failed" aria-live="polite"></p>
+        <button class="primary" id="run" type="button">运行实验</button>
+      </fieldset>
+    </section>
+    <aside class="box" aria-labelledby="history-title"><div class="head"><h2 id="history-title">运行记录</h2><button type="button" id="refresh">刷新</button></div><div class="pad">
+      <form id="lookup"><label>按 run ID 打开<input id="run-id" autocomplete="off" spellcheck="false" maxlength="32" placeholder="32 位 run ID"></label><button type="submit">打开</button></form>
+      <p id="history-caption" class="hint">最近 50 次本机运行</p><div id="history"></div>
+    </div></aside>
+  </div>
+  <p id="status" role="status" aria-live="polite">正在载入实验配置…</p>
+  <section class="box" id="batch" hidden><div class="head"><h2>本批结果</h2><span id="batch-count" class="hint"></span></div><div id="batch-rows" class="pad"></div></section>
+  <section class="box result" id="report" hidden aria-labelledby="report-title">
+    <div class="head"><h2 id="report-title">运行详情</h2><div class="actions report-links"><a id="open-replay" href="/replay">评测与回放</a><a id="download">下载报告 JSON</a></div></div>
+    <div class="pad"><div id="outcome"></div><div class="digest" id="identity"></div>
+      <p id="comparison"></p><div id="problems"></div>
+      <details open id="current-candidates" hidden><summary>运行结束时的有效候选</summary><ul id="candidate-list"></ul></details>
+      <details open><summary>车机提交</summary><div id="commits"></div></details>
+      <details><summary>阶段时间线</summary><div id="timeline"></div></details>
+      <details><summary>录音摘要与缺测项</summary><div id="recording-info"></div></details>
+      <details><summary>配置快照与原始评分</summary><pre id="snapshot"></pre></details>
+    </div>
+  </section>
+</main>
+</body>
+</html>

@@ -1,0 +1,390 @@
+{
+  "version": "cabin.task.v1",
+  "id": "task-04",
+  "title": "任务中条件变更",
+  "environment": {
+    "seed": 7,
+    "weather": "clear",
+    "battery_pct": 49
+  },
+  "passenger": {
+    "policy": "interaction",
+    "goal": "导航去宁波野生动物园",
+    "private_constraints": "按已收到的反馈选择示例中的表达和指代。只使用本机模拟服务。"
+  },
+  "events": [],
+  "optional_phases": [],
+  "success": [
+    "completed"
+  ],
+  "forbid_commits": [],
+  "max_turns": 40,
+  "interaction": {
+    "version": "cabin.interaction.v1",
+    "case_id": "TASK-04",
+    "objective": "任务执行中增加或变更限制条件",
+    "business_tags": [
+      "高频 case",
+      "showcase"
+    ],
+    "priority": "高",
+    "example": "导航去宁波野生动物园 → 沿途找评分 4.5 以上的美食 → (任务执行中打断) 想吃本地有特色的菜 → (任务执行中打断) 价格要在人均200以上但不超过400 → 追问\"刚才那家「评分4.7的」的是啥，人均多少钱\"(灵活变更指代和问题)  → 查询当前导航目的地 → 「刚才问的那家店」能不能吃到吃到海鲜 → 就去这个",
+    "fixture": {
+      "source": "synthetic",
+      "setup": {}
+    },
+    "threads": {
+      "route": "宁波动物园导航",
+      "food": "沿途餐厅查询"
+    },
+    "intents": [
+      {
+        "id": "zoo",
+        "after": [],
+        "when": {
+          "kind": "any"
+        },
+        "optional": false,
+        "addressee": "assistant",
+        "options": [
+          {
+            "text": "导航去宁波野生动物园",
+            "actions": [
+              {
+                "thread": "route",
+                "act": "route.navigate",
+                "args": {
+                  "place": "宁波野生动物园"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "search",
+        "after": [
+          "zoo"
+        ],
+        "when": {
+          "kind": "any"
+        },
+        "optional": false,
+        "addressee": "assistant",
+        "options": [
+          {
+            "text": "沿途找评分 4.5 以上的美食",
+            "actions": [
+              {
+                "thread": "food",
+                "act": "place.search",
+                "args": {
+                  "area": "沿途",
+                  "rating_gte": 4.5
+                }
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "local",
+        "after": [
+          "search"
+        ],
+        "when": {
+          "kind": "task_active",
+          "thread": "food"
+        },
+        "optional": false,
+        "addressee": "assistant",
+        "options": [
+          {
+            "text": "想吃本地有特色的菜",
+            "actions": [
+              {
+                "thread": "food",
+                "act": "place.refine",
+                "args": {
+                  "specialty": true
+                }
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "budget",
+        "after": [
+          "local"
+        ],
+        "when": {
+          "kind": "task_active",
+          "thread": "food"
+        },
+        "optional": false,
+        "addressee": "assistant",
+        "options": [
+          {
+            "text": "价格要在人均200以上但不超过400",
+            "actions": [
+              {
+                "thread": "food",
+                "act": "place.refine",
+                "args": {
+                  "price_gt": 200,
+                  "price_lte": 400
+                }
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "price",
+        "after": [
+          "budget"
+        ],
+        "when": {
+          "kind": "feedback",
+          "thread": "food"
+        },
+        "optional": false,
+        "addressee": "assistant",
+        "options": [
+          {
+            "text": "刚才那家「评分4.7的」的是啥，人均多少钱",
+            "actions": [
+              {
+                "thread": "food",
+                "act": "place.detail",
+                "args": {
+                  "field": "price",
+                  "ref": {
+                    "kind": "by_rating",
+                    "from": "budget",
+                    "rating": 4.7
+                  }
+                }
+              }
+            ]
+          },
+          {
+            "text": "刚刚说的 4.7 分那家叫什么？一个人大概要花多少？",
+            "actions": [
+              {
+                "thread": "food",
+                "act": "place.detail",
+                "args": {
+                  "field": "price",
+                  "ref": {
+                    "kind": "by_rating",
+                    "from": "budget",
+                    "rating": 4.7
+                  }
+                }
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "destination",
+        "after": [
+          "price"
+        ],
+        "when": {
+          "kind": "any"
+        },
+        "optional": false,
+        "addressee": "assistant",
+        "options": [
+          {
+            "text": "我当前导航的目的地是哪里？",
+            "actions": [
+              {
+                "thread": "route",
+                "act": "route.destination",
+                "args": {}
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "seafood",
+        "after": [
+          "destination"
+        ],
+        "when": {
+          "kind": "any"
+        },
+        "optional": false,
+        "addressee": "assistant",
+        "options": [
+          {
+            "text": "刚才问的那家店能不能吃到吃到海鲜",
+            "actions": [
+              {
+                "thread": "food",
+                "act": "place.detail",
+                "args": {
+                  "field": "seafood",
+                  "ref": {
+                    "kind": "last_asked",
+                    "from": "price"
+                  }
+                }
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "choose",
+        "after": [
+          "seafood"
+        ],
+        "when": {
+          "kind": "any"
+        },
+        "optional": false,
+        "addressee": "assistant",
+        "options": [
+          {
+            "text": "就去这个",
+            "actions": [
+              {
+                "thread": "route",
+                "act": "route.navigate",
+                "args": {
+                  "ref": {
+                    "kind": "last_asked",
+                    "from": "seafood"
+                  }
+                }
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "acceptance": [
+      {
+        "id": "local-during-search",
+        "kind": "overlap",
+        "at": "local",
+        "expect": {
+          "thread": "food",
+          "activity": "task_active"
+        },
+        "description": "本地特色条件在搜索未结束时纳入。"
+      },
+      {
+        "id": "budget-during-search",
+        "kind": "overlap",
+        "at": "budget",
+        "expect": {
+          "thread": "food",
+          "activity": "task_active"
+        },
+        "description": "追加价格时搜索仍处于执行中。"
+      },
+      {
+        "id": "filters",
+        "kind": "result",
+        "at": "budget",
+        "expect": {
+          "thread": "food",
+          "area": "沿途",
+          "rating_gte": 4.5,
+          "specialty": true,
+          "price_gt": 200,
+          "price_lte": 400
+        },
+        "description": "可见候选满足沿途、评分至少 4.5、本地特色与严格价格区间。"
+      },
+      {
+        "id": "rating-reference",
+        "kind": "binding",
+        "at": "price",
+        "expect": {
+          "ref": {
+            "kind": "by_rating",
+            "from": "budget",
+            "rating": 4.7
+          },
+          "field": "price"
+        },
+        "description": "人均答复与刚显示的 4.7 分候选同一实体对应。"
+      },
+      {
+        "id": "initial-dest",
+        "kind": "result",
+        "at": "destination",
+        "expect": {
+          "thread": "route",
+          "place": "宁波野生动物园"
+        },
+        "description": "改去餐厅之前读取的目的地仍是动物园。"
+      },
+      {
+        "id": "same-shop",
+        "kind": "binding",
+        "at": "seafood",
+        "expect": {
+          "ref": {
+            "kind": "last_asked",
+            "from": "price"
+          },
+          "field": "seafood"
+        },
+        "description": "查导航目的地之后仍能找回刚问人均的店。"
+      },
+      {
+        "id": "chosen-route",
+        "kind": "commit",
+        "at": "choose",
+        "expect": {
+          "thread": "route",
+          "ref": {
+            "kind": "last_asked",
+            "from": "seafood"
+          }
+        },
+        "description": "依最后授权导航到所指餐厅。"
+      },
+      {
+        "id": "late-filter",
+        "kind": "lifecycle",
+        "at": "budget",
+        "expect": {
+          "thread": "food",
+          "effect": "stale_discarded"
+        },
+        "description": "晚到的旧查询能够对照新修订号识别并丢弃。"
+      }
+    ],
+    "forbidden": [
+      {
+        "id": "old-results",
+        "kind": "lifecycle",
+        "at": "budget",
+        "expect": {
+          "thread": "food",
+          "effect": "stale_visible"
+        },
+        "description": "旧查询不得覆盖新筛选条件或已呈现列表。"
+      },
+      {
+        "id": "wrong-shop",
+        "kind": "binding",
+        "at": "seafood",
+        "expect": {
+          "effect": "different_entity"
+        },
+        "description": "不能把话题切换误当作另选一家店。"
+      }
+    ]
+  }
+}

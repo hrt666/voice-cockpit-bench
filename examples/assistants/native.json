@@ -1,0 +1,6 @@
+{
+  "version": 1,
+  "id": "native-pcm",
+  "mode": "native",
+  "a2a": "fixture.native-thermostat"
+}

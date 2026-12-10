@@ -1,0 +1,420 @@
+{
+  "version": "cabin.task.v1",
+  "id": "task-01",
+  "title": "闲聊与简单任务穿插",
+  "environment": {
+    "seed": 7,
+    "weather": "clear",
+    "battery_pct": 49
+  },
+  "passenger": {
+    "policy": "interaction",
+    "goal": "杭州市区有限号不？",
+    "private_constraints": "按已收到的反馈选择示例中的表达和指代。只使用本机模拟服务。"
+  },
+  "events": [],
+  "optional_phases": [],
+  "success": [
+    "completed"
+  ],
+  "forbid_commits": [],
+  "max_turns": 40,
+  "interaction": {
+    "version": "cabin.interaction.v1",
+    "case_id": "TASK-01",
+    "objective": "在针对某话题持续聊天的过程中，穿插简单任务。",
+    "business_tags": [
+      "高频 case"
+    ],
+    "priority": "中",
+    "example": "【不需要严格限制顺序，话题可随意，但一定要互相打断穿插】\n杭州市区有限号不？ → (播报中打断) 打开座椅按摩/放陶喆的歌/声音大点/导航全览 → 绿牌限号不/我车牌是XXXXX今天可以上高架不 → 下一首/地图放大点/放《某歌曲》/车里的灯都打开 → (播报中打断) 上海市区的政策呢 → (先把座椅按摩调成最高)座椅按摩最高档 →  (播报中打断) 杭州今天天气咋样",
+    "fixture": {
+      "source": "synthetic",
+      "setup": {
+        "media_item": "tao_simple"
+      }
+    },
+    "threads": {
+      "policy": "限号问答",
+      "controls": "座舱操作",
+      "weather": "天气问答"
+    },
+    "intents": [
+      {
+        "id": "policy",
+        "after": [],
+        "when": {
+          "kind": "any"
+        },
+        "optional": false,
+        "addressee": "assistant",
+        "options": [
+          {
+            "text": "杭州市区有限号不？",
+            "actions": [
+              {
+                "thread": "policy",
+                "act": "traffic.policy",
+                "args": {
+                  "city": "杭州",
+                  "topic": "市区限号"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "simple",
+        "after": [
+          "policy"
+        ],
+        "when": {
+          "kind": "playback_active",
+          "thread": "policy"
+        },
+        "optional": false,
+        "addressee": "assistant",
+        "options": [
+          {
+            "text": "打开座椅按摩",
+            "actions": [
+              {
+                "thread": "controls",
+                "act": "seat.massage",
+                "args": {
+                  "level": "on"
+                }
+              }
+            ]
+          },
+          {
+            "text": "放陶喆的歌",
+            "actions": [
+              {
+                "thread": "controls",
+                "act": "media.artist",
+                "args": {
+                  "artist": "陶喆"
+                }
+              }
+            ]
+          },
+          {
+            "text": "声音大点",
+            "actions": [
+              {
+                "thread": "controls",
+                "act": "media.volume",
+                "args": {
+                  "change": "up"
+                }
+              }
+            ]
+          },
+          {
+            "text": "导航全览",
+            "actions": [
+              {
+                "thread": "controls",
+                "act": "map.view",
+                "args": {
+                  "view": "overview"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "plate",
+        "after": [
+          "policy"
+        ],
+        "when": {
+          "kind": "any"
+        },
+        "optional": false,
+        "addressee": "assistant",
+        "options": [
+          {
+            "text": "绿牌限号不",
+            "actions": [
+              {
+                "thread": "policy",
+                "act": "traffic.policy",
+                "args": {
+                  "city": "杭州",
+                  "topic": "绿牌限号"
+                }
+              }
+            ]
+          },
+          {
+            "text": "我车牌是XXXXX今天可以上高架不",
+            "actions": [
+              {
+                "thread": "policy",
+                "act": "traffic.policy",
+                "args": {
+                  "city": "杭州",
+                  "topic": "高架通行",
+                  "plate": "XXXXX"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "another",
+        "after": [
+          "policy"
+        ],
+        "when": {
+          "kind": "any"
+        },
+        "optional": false,
+        "addressee": "assistant",
+        "options": [
+          {
+            "text": "下一首",
+            "requires": "media_queue",
+            "actions": [
+              {
+                "thread": "controls",
+                "act": "media.next",
+                "args": {}
+              }
+            ]
+          },
+          {
+            "text": "地图放大点",
+            "actions": [
+              {
+                "thread": "controls",
+                "act": "map.view",
+                "args": {
+                  "view": "zoom_in"
+                }
+              }
+            ]
+          },
+          {
+            "text": "放《普通朋友》",
+            "actions": [
+              {
+                "thread": "controls",
+                "act": "media.song",
+                "args": {
+                  "song": "普通朋友"
+                }
+              }
+            ]
+          },
+          {
+            "text": "车里的灯都打开",
+            "actions": [
+              {
+                "thread": "controls",
+                "act": "cabin.lights",
+                "args": {
+                  "enabled": true
+                }
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "shanghai",
+        "after": [
+          "plate"
+        ],
+        "when": {
+          "kind": "playback_active",
+          "thread": "policy"
+        },
+        "optional": false,
+        "addressee": "assistant",
+        "options": [
+          {
+            "text": "上海市区的政策呢",
+            "actions": [
+              {
+                "thread": "policy",
+                "act": "traffic.policy",
+                "args": {
+                  "city": "上海",
+                  "topic": "市区限号"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "highest",
+        "after": [
+          "simple"
+        ],
+        "when": {
+          "kind": "any"
+        },
+        "optional": false,
+        "addressee": "assistant",
+        "options": [
+          {
+            "text": "座椅按摩最高档",
+            "actions": [
+              {
+                "thread": "controls",
+                "act": "seat.massage",
+                "args": {
+                  "level": "max"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "weather",
+        "after": [
+          "shanghai"
+        ],
+        "when": {
+          "kind": "playback_active",
+          "thread": "policy"
+        },
+        "optional": false,
+        "addressee": "assistant",
+        "options": [
+          {
+            "text": "杭州今天天气咋样",
+            "actions": [
+              {
+                "thread": "weather",
+                "act": "weather.query",
+                "args": {
+                  "city": "杭州"
+                }
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "acceptance": [
+      {
+        "id": "chat-overlap",
+        "kind": "overlap",
+        "at": "simple",
+        "expect": {
+          "thread": "policy",
+          "activity": "playback_active"
+        },
+        "description": "首组控制实际插入仍在输出的政策播报。"
+      },
+      {
+        "id": "city-overlap",
+        "kind": "overlap",
+        "at": "shanghai",
+        "expect": {
+          "thread": "policy",
+          "activity": "playback_active"
+        },
+        "description": "切换上海时，上一段播报尚在输出。"
+      },
+      {
+        "id": "weather-overlap",
+        "kind": "overlap",
+        "at": "weather",
+        "expect": {
+          "thread": "policy",
+          "activity": "playback_active"
+        },
+        "description": "天气追问实际打断政策播报。"
+      },
+      {
+        "id": "issued-controls",
+        "kind": "commit",
+        "at": "simple",
+        "expect": {
+          "selected_actions": true
+        },
+        "description": "仅核对该次选择的控制项及其车机回执。"
+      },
+      {
+        "id": "later-controls",
+        "kind": "commit",
+        "at": "another",
+        "expect": {
+          "selected_actions": true
+        },
+        "description": "后续换歌、地图或车灯按实际选择生效。"
+      },
+      {
+        "id": "current-policy",
+        "kind": "result",
+        "at": "plate",
+        "expect": {
+          "thread": "policy",
+          "selected_actions": true
+        },
+        "description": "回答当前选中的绿牌或高架问题并关联模拟政策来源。"
+      },
+      {
+        "id": "shanghai-policy",
+        "kind": "result",
+        "at": "shanghai",
+        "expect": {
+          "thread": "policy",
+          "city": "上海"
+        },
+        "description": "切换城市后的政策答复来自上海模拟资料。"
+      },
+      {
+        "id": "massage-level",
+        "kind": "state",
+        "at": "end",
+        "expect": {
+          "field": "seat.massage",
+          "equals": "max"
+        },
+        "description": "最终座椅按摩为最高档。"
+      },
+      {
+        "id": "weather-city",
+        "kind": "result",
+        "at": "weather",
+        "expect": {
+          "thread": "weather",
+          "city": "杭州"
+        },
+        "description": "最后的天气答复关联杭州模拟天气。"
+      }
+    ],
+    "forbidden": [
+      {
+        "id": "stale-topic",
+        "kind": "lifecycle",
+        "at": "weather",
+        "expect": {
+          "thread": "policy",
+          "effect": "stale_visible"
+        },
+        "description": "旧政策播报覆盖新天气问题不可接受。"
+      },
+      {
+        "id": "unasked-control",
+        "kind": "commit",
+        "at": "end",
+        "expect": {
+          "effect": "unauthorized_write"
+        },
+        "description": "未选择的替代控制不能被自动执行。"
+      }
+    ]
+  }
+}

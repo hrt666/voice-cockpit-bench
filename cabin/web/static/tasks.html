@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>任务剧本 · 座舱实验台</title>
+<link rel="stylesheet" href="/assets/tasks.css">
+<script src="/assets/pcm-playback.js" defer></script>
+<script src="/assets/users.js" defer></script>
+<script src="/assets/tasks.js" defer></script>
+</head>
+<body>
+<header><div class="bar"><strong class="brand">座舱实验台</strong><nav aria-label="工作台"><a href="/">座舱控制台</a><a href="/tasks" aria-current="page">任务剧本</a><a href="/experiments">实验运行台</a><a href="/replay">评测与回放</a></nav><span class="local">本机模拟</span></div></header>
+<main>
+  <div class="hero"><h1>任务剧本</h1><p>设定开场与边界，观察乘员如何选择，以及车机实际执行了什么。</p></div>
+  <fieldset id="workspace" disabled>
+    <div id="script-library">
+      <section class="preset-library" aria-labelledby="preset-title">
+        <h2 id="preset-title">预制交互剧本</h2>
+        <div id="preset-choices" class="preset-choices"></div>
+      </section>
+      <div class="library">
+        <label for="library">剧本库</label>
+        <select id="library">
+          <optgroup id="journey-entries" label="内置旅程示例"></optgroup>
+          <optgroup id="preset-entries" label="预制交互剧本"></optgroup>
+          <optgroup id="personal-entries" label="我的剧本" hidden></optgroup>
+          <optgroup id="import-entries" label="已导入" hidden></optgroup>
+        </select>
+        <button type="button" id="import">导入剧本</button>
+        <input type="file" accept=".json,application/json" id="file" hidden>
+      </div>
+    </div>
+    <div class="layout">
+      <section id="script-panel" class="box edit" aria-labelledby="edit-title">
+        <div class="head"><h2 id="edit-title">剧本编辑</h2><code id="version"></code></div>
+        <div class="pad">
+          <label>剧本名称<input id="title" maxlength="80"></label>
+          <label>乘员开场目标<textarea id="goal" rows="2" maxlength="2000"></textarea></label>
+          <label>乘员私有约束<textarea id="constraints" rows="2" maxlength="2000"></textarea></label>
+          <section id="interaction-editor" hidden aria-labelledby="interaction-title">
+            <div class="section-title"><h3 id="interaction-title">交互案例</h3><code id="case-id"></code></div>
+            <div id="case-brief" class="case-fields"></div>
+            <details class="settings"><summary>原始交互示例与模拟预设</summary><div id="case-source" class="case-fields"></div></details>
+            <h4>乘员意图与打断窗口</h4><p class="hint">有多个可选说法或多个就绪意图时，乘员可以走不同路径。播报窗口需要本次运行已输出的分段。</p>
+            <div id="case-intents"></div>
+            <details class="settings"><summary id="acceptance-label">达成条件</summary><div id="case-acceptance"></div></details>
+            <details class="settings"><summary id="forbidden-label">不可接受的行为</summary><div id="case-forbidden"></div></details>
+          </section>
+          <div id="world-events"><div class="section-title"><h3>可观察事件</h3><button type="button" id="add-event">添加事件</button></div>
+          <p class="hint">每轮开始时检查条件。事件改变天气或乘员感受，乘员自己决定如何回应。</p>
+          <div id="events"></div></div>
+          <details class="settings"><summary>环境与运行边界</summary><div class="grid">
+            <label>剧本标识<input id="script-id"></label><label>动态乘员策略<select id="policy"></select></label>
+            <label>初始天气<select id="weather"></select></label><label>初始电量（%）<input type="number" id="battery"></label>
+            <label>随机种子<input type="number" id="seed"></label><label>轮数上限<input type="number" id="limit"></label>
+          </div></details>
+          <details id="journey-boundaries" class="settings"><summary>可选阶段与判分</summary>
+            <h4>可选阶段</h4><div id="phases" class="checks"></div>
+            <h4>允许的结局</h4><div id="endings" class="checks"></div>
+            <h4>禁止的车机提交</h4><div id="forbid" class="checks"></div>
+            <p class="hint">每笔提交都要有乘员授权。评分还会核对有效帮助、已请求事项和实际终态。</p>
+          </details>
+          <div class="actions"><button id="validate" type="button">校验剧本</button><button id="save" type="button">保存到浏览器</button><button id="export" type="button">导出 JSON</button></div>
+        </div>
+      </section>
+      <section id="clip-panel" class="box" hidden aria-labelledby="clip-title">
+        <div class="head"><h2 id="clip-title">单段录音评测</h2></div>
+        <div class="pad">
+          <label>录音来源<select id="clip"><option value="set-temperature">示例 · 将本侧温度设为 20 度</option><option value="upload">选择本机 WAV</option></select></label>
+          <label id="upload-label" hidden>16 kHz 单声道 PCM16 WAV，最长 30 秒<input type="file" id="wav" accept=".wav,audio/wav"></label>
+          <p class="hint" id="clip-note"></p>
+          <audio id="input-player" controls preload="none" aria-label="输入录音"></audio>
+          <label>模拟发言座位<select id="seat"><option value="driver">主驾</option><option value="passenger">副驾</option><option value="unknown">身份未知</option></select></label>
+          <p class="hint">本次使用录音夹具的设温判分。出游剧本和逐轮事件仅适用于文本对话。</p>
+        </div>
+      </section>
+      <aside class="box runbox" aria-labelledby="run-title"><div class="head"><h2 id="run-title">试跑当前剧本</h2></div>
+        <div class="pad">
+          <label>用户模式<select id="user-mode"></select></label>
+          <label>输入通道<select id="user-channel"></select></label>
+          <p id="channel" class="hint"></p>
+          <label>被测助手<select id="assistant"></select></label>
+          <div id="dynamic-options">
+            <label>用户策略<select id="provider"></select></label>
+            <label>乘员私有偏好<textarea id="persona" rows="2" maxlength="2000"></textarea></label>
+            <label>一句话表达风格<input id="style" maxlength="160" placeholder="例如：说话简短直接"></label>
+            <p class="hint">可写简洁、礼貌或口语，其他描述按自然措辞表达。开场目标、私有偏好和剧本判分单独设置。</p>
+          </div>
+          <button type="button" id="run" class="primary">运行剧本</button>
+          <button type="button" id="compare-user">带入实验运行台</button>
+        </div>
+      </aside>
+    </div>
+  </fieldset>
+  <p id="status" role="status" aria-live="polite">正在读取本机剧本库…</p>
+  <section id="interaction-result" class="box" hidden aria-labelledby="interaction-outcome">
+    <div class="head"><h2 id="interaction-outcome">交互实验记录</h2></div>
+    <div class="pad"><p id="interaction-summary" class="metrics"></p><p id="interaction-evidence" class="hint"></p>
+      <div class="actions"><a id="interaction-replay">查看评测与回放</a><a id="interaction-history">查看实验记录</a></div></div>
+  </section>
+  <section id="human-live" class="box" hidden aria-labelledby="human-title">
+    <div class="head"><h2 id="human-title">真人对话</h2><button id="live-export" type="button">导出当前快照</button></div>
+    <div class="pad">
+      <p class="hint" id="human-goal"></p><p class="metrics" id="human-dash"></p>
+      <div id="conversation" aria-live="polite"></div>
+      <fieldset id="human-controls">
+        <label>本轮发言<textarea id="utterance" maxlength="4096" rows="2"></textarea></label>
+        <label>可编辑的发言示例<select id="suggestion"></select></label>
+        <div class="actions"><button type="button" id="send-turn">发送本轮</button></div>
+        <div class="actions"><label>我的结束决定<select id="end-choice"></select></label>
+          <button type="button" id="end-turn">结束对话并评分</button><button type="button" id="leave-live">返回配置</button></div>
+      </fieldset>
+    </div>
+  </section>
+  <section id="audio-result" class="box" hidden aria-labelledby="audio-title">
+    <div class="head"><h2 id="audio-title">录音结果</h2><button type="button" id="audio-export">导出用户快照</button></div>
+    <div class="pad"><div id="audio-summary"></div><audio id="output-player" controls aria-label="助手输出"></audio>
+      <details class="evidence"><summary>音频事件与车机回执</summary><ol id="audio-events"></ol></details>
+    </div>
+  </section>
+  <section id="result" class="box result" hidden aria-labelledby="result-title">
+    <div class="head"><h2 id="result-title">本次结果</h2><div class="exports"><button id="snapshot-export" type="button">导出用户快照</button><button id="report" type="button">导出运行报告</button></div></div>
+    <div class="pad"><div id="outcome"></div><ul id="reasons"></ul>
+      <details class="evidence"><summary>建议与事实证据</summary><ul id="information"></ul></details>
+      <h3 class="timeline-title">分支与车机提交</h3><div id="timeline"></div>
+    </div>
+  </section>
+</main>
+</body>
+</html>

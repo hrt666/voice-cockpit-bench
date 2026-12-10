@@ -1,0 +1,16 @@
+.layout{grid-template-columns:minmax(0,1.75fr) minmax(265px,1fr)}
+.context{margin:6px 0 18px}.file-row,.result-row,.arm-head,#lookup{display:flex;gap:10px;align-items:center}
+.file-row{margin:8px 0}.upload{display:inline-flex;align-items:center;gap:8px}.upload input{font-size:.76rem;max-width:145px}
+.seats{margin-top:16px}.seats legend{font-size:.87rem;margin-bottom:5px}.arm{border:1px solid var(--line);border-radius:8px;padding:12px;margin-top:8px}
+.arm [aria-invalid=true]{border-color:#ffbda9}#assistant-error:not(:empty){margin-top:8px}
+.arm-head{justify-content:space-between}.arm-head label{flex:1}.arm .grid{margin-bottom:0}.context,.digest,#comparison{overflow-wrap:anywhere}
+#dynamic-input .hint{margin:4px 0 12px}#lookup{align-items:end}#lookup label{flex:1}#history{max-height:33rem;overflow:auto}#history-caption{margin:14px 0 6px}
+.history-item,.result-row{width:100%;text-align:left;padding:10px 0;border:0;border-top:1px solid var(--line);border-radius:0;background:transparent}
+.history-item{display:grid;gap:4px}.history-item:hover,.result-row:hover{background:#223232}.result-row{flex-wrap:wrap;justify-content:space-between}
+#batch .result-row:first-child{border-top:0}.history-item small,.result-row small,#comparison{color:var(--soft);font-size:.81rem}
+#report{margin-top:18px}.result a,.bar a:hover{color:var(--mint)}#identity,#comparison{margin:7px 0}
+.result details{border-top:1px solid var(--line);margin-top:12px;padding-top:10px}.result summary{font-weight:600}
+pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#111b1c;color:#cfdbd7;padding:10px;border-radius:5px;font-size:.77rem;max-height:28rem;overflow:auto}
+#timeline .line,#commits .line{padding:7px 0;border-bottom:1px solid var(--line);overflow-wrap:anywhere;font-size:.85rem}
+#problems p{margin:6px 0}.result h3{margin:11px 0 6px}.result ul{padding-left:1.4em}
+@media(max-width:760px){.layout{grid-template-columns:1fr}#history{max-height:14rem}.file-row{flex-wrap:wrap}.bar{flex-wrap:wrap;padding-block:6px;gap:8px 15px}.bar nav{gap:10px}}

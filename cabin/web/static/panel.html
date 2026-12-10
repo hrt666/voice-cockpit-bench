@@ -1,0 +1,215 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>座舱控制台 · 车载语音模拟器</title>
+<style>
+:root{font-family:Inter,"Noto Sans CJK SC","Microsoft YaHei",sans-serif;color:#eaf1ee;background:#101819;
+  --surface:#182325;--line:#344446;--muted:#adc0bb;--mint:#a8eac8;--ink:#142821}
+*{box-sizing:border-box}body{margin:0;min-height:100vh}main{max-width:1080px;padding:34px 28px 48px;margin:auto}
+h1,h2,p{margin:0}h1{font-size:clamp(1.75rem,4vw,2.55rem);letter-spacing:-.055em;line-height:1.25}
+h2{font-size:1.05rem;letter-spacing:.02em}.hero,.group-head,.row,header aside{display:flex;align-items:center;gap:12px}
+.hero,.group-head{justify-content:space-between}.hero{padding-bottom:24px}.subtitle{color:var(--muted);font-size:.88rem;margin-top:6px}
+.workspace-link{color:var(--mint);text-underline-offset:4px;font-size:.88rem}.signal{display:inline-flex;align-items:center;gap:7px;color:var(--muted);font-size:.78rem}.signal:before{content:"";width:8px;height:8px;border-radius:50%;background:#a5aba8}
+.signal[data-on=true]:before{background:var(--mint)}.clock,code,.big,.log-time{font-variant-numeric:tabular-nums}
+.clock{color:var(--muted);font-size:.83rem}.clock b{color:#eff9f1;margin-left:3px}
+fieldset{border:0;padding:0;margin:0;min-width:0}button,input,select{font:inherit;color:inherit;min-height:39px;border-radius:7px}
+input,select{min-width:0;padding:7px 10px;background:#101a1c;border:1px solid #4b5f60}select{cursor:pointer}
+button{cursor:pointer;background:#243537;border:1px solid #53686a;padding:7px 14px;font-weight:550}
+button:hover{background:#304647}button.primary{background:var(--mint);color:var(--ink);border-color:transparent}button.primary:hover{background:#c3f4d8}
+button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible{outline:3px solid #eccf80;outline-offset:2px}
+fieldset:disabled button,fieldset:disabled select,fieldset:disabled input{opacity:.55;cursor:wait}
+.toolbar{display:flex;align-items:center;gap:20px;flex-wrap:wrap;border-block:1px solid var(--line);padding:13px 0 14px}
+.toolbar label{display:flex;align-items:center;gap:8px}.toolbar button{margin-left:auto}
+label,.caption,.quiet{color:var(--muted);font-size:.85rem}.cards{display:grid;grid-template-columns:1.16fr 1fr;gap:14px;margin:18px 0}
+.card{background:var(--surface);border:1px solid #304042;border-radius:14px;padding:20px;min-width:0}
+.climate{grid-row:span 2}.short{display:grid;gap:14px}.zone-data{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:17px 0 18px}
+.zone{padding:14px 16px;background:#1f3131;border:1px solid #37504d;border-radius:9px}.zone:nth-child(2){background:#202e33;border-color:#394c55}
+.big{display:block;font-size:clamp(2.25rem,5vw,3.1rem);font-weight:550;line-height:1.25;color:var(--mint);letter-spacing:-.06em}
+.zone:nth-child(2) .big{color:#b7d9eb}.big small{font-size:1rem;letter-spacing:0;font-weight:400;margin-left:3px}
+.form-row{display:grid;grid-template-columns:1fr 1fr;gap:12px}.field{display:grid;gap:6px}.actions{margin-top:14px;flex-wrap:wrap}
+.readback{font-size:1.13rem}.route-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:end}
+.media-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.media-row strong{margin-right:auto}.media-status{border-top:1px solid var(--line);padding-top:10px}
+.reply{margin-top:12px;display:flex;gap:10px;align-items:baseline;flex-wrap:wrap;font-size:.88rem}.reply output{overflow-wrap:anywhere}.reply output[data-error=true]{color:#ffd7a2}
+.events{margin-top:22px}.events .group-head{margin-bottom:11px}.rows{list-style:none;padding:0;margin:0;border-top:1px solid var(--line)}
+.rows li{border-bottom:1px solid var(--line);padding:9px 0}.rows details>summary{cursor:pointer;display:flex;gap:10px;align-items:baseline;font-size:.86rem;list-style:none}
+.rows summary:after{content:"＋";margin-left:auto;color:var(--muted)}.rows details[open] summary:after{content:"−"}
+.log-time{font-family:ui-monospace,monospace;font-size:.78rem;color:var(--muted);min-width:7em}.event-label{font-weight:550}
+.rows code{font-size:.75rem;color:var(--muted);overflow-wrap:anywhere}.rows pre{white-space:pre-wrap;overflow-wrap:anywhere;color:#c6d6d1;margin:.5rem 0 0;font-size:.76rem}
+@media(max-width:740px){main{padding:22px 16px 36px}.hero{align-items:flex-start}.hero aside{flex-direction:column;align-items:flex-end;gap:4px}.toolbar{gap:10px}.toolbar label{flex-direction:column;align-items:flex-start;gap:4px}.toolbar button{align-self:end}.cards{grid-template-columns:1fr}.climate{grid-row:auto}.card{padding:16px}.rows code{display:none}}
+</style>
+</head>
+<body>
+<main>
+<header class="hero">
+  <div><h1>座舱控制台</h1><p class="subtitle">车载语音 Agent · 本地模拟器</p></div>
+  <aside><a class="workspace-link" href="/tasks">任务剧本工作台</a><a class="workspace-link" href="/experiments">实验运行台</a><span id="signal" class="signal" role="status">正在连接</span><span class="clock">逻辑时钟 <b id="tick">—</b></span></aside>
+</header>
+<fieldset id="controls" disabled>
+<div class="toolbar">
+  <label>运行状态<select id="motion"><option value="parked">驻车</option><option value="driving">行驶</option></select></label>
+  <label>环境发言座位<select id="seat"><option value="unknown">未知</option><option value="driver">主驾</option><option value="passenger">副驾</option></select></label>
+  <button id="reset" type="button">重置模拟器</button>
+</div>
+<div class="cards">
+  <section class="card climate" aria-labelledby="climate-title">
+    <h2 id="climate-title">双区空调</h2>
+    <div class="zone-data">
+      <div class="zone"><span class="caption">主驾设定</span><span class="big"><span id="driver-temp">—</span><small>℃</small></span></div>
+      <div class="zone"><span class="caption">副驾设定</span><span class="big"><span id="passenger-temp">—</span><small>℃</small></span></div>
+    </div>
+    <div class="form-row">
+      <label class="field">目标温度（℃）<input id="temperature" type="number" min="16" max="30" step="0.5" value="22" required></label>
+      <label class="field">手动分区<select id="zone"><option value="driver">主驾</option><option value="passenger">副驾</option></select></label>
+    </div>
+    <div class="row actions"><button id="manual-climate" type="button">手动应用</button><button id="agent-climate" class="primary" type="button">Agent 调本侧</button></div>
+  </section>
+  <section class="card short" aria-labelledby="nav-title">
+    <div class="group-head"><h2 id="nav-title">导航</h2><strong class="readback" id="route">—</strong></div>
+    <div class="route-row">
+      <label class="field">固定目的地<select id="poi"></select></label>
+      <button id="navigate" type="button">开始导航</button>
+    </div>
+  </section>
+  <section class="card short" aria-labelledby="media-title">
+    <div class="group-head"><h2 id="media-title">媒体与反馈</h2><span class="quiet" id="volume">音量 —</span></div>
+    <div class="media-row"><strong id="play-state">—</strong><button id="media" type="button">播放媒体</button><button id="chime" type="button">模拟提示音</button></div>
+    <div class="quiet media-status" id="audio-status">等待状态</div>
+  </section>
+</div>
+</fieldset>
+<p class="reply"><span class="caption">最近操作</span><output id="reply" aria-live="polite">尚无操作</output></p>
+<section class="events" aria-labelledby="events-title">
+  <div class="group-head"><h2 id="events-title">评测事件</h2><span class="caption">最近 20 条 · 点开查看数据</span></div>
+  <ul class="rows" id="events"><li class="quiet">等待事件</li></ul>
+</section>
+</main>
+<script>
+'use strict';
+const el = id => document.getElementById(id);
+const names = {
+  'tool.request':'工具请求','tool.reject':'拒绝请求','tool.commit':'工具提交','tool.receipt':'工具回执',
+  'tool.ack_lost':'回执丢失','tool.timeout':'工具超时','tool.deduplicated':'重试去重',
+  'environment.speaker':'环境座位','manual.commit':'手动提交','cabin.display':'中控显示',
+  'environment.reset':'环境重置','environment.fault':'故障注入','clock.advance':'时间推进',
+  'user.utterance':'乘员话语','feedback.chime':'虚拟提示音','feedback.speech_start':'模拟播报开始',
+  'feedback.speech_stop':'模拟播报停止','feedback.media_duck':'模拟媒体压低','feedback.media_restore':'模拟媒体恢复'
+};
+let panel = null, busy = false, revision = 0, refreshRunning = false;
+function showMessage(text, error=false) {
+  el('reply').textContent = text;
+  el('reply').dataset.error = String(error);
+  try { sessionStorage.setItem('cabin.last-action', JSON.stringify({text,error})); } catch {}
+}
+function signal(online) {
+  el('signal').dataset.on = String(online);
+  el('signal').textContent = online ? '引擎在线' : '连接中断';
+  el('controls').disabled = busy || !online;
+}
+function history(events) {
+  const list = el('events');
+  const opened = new Set([...list.querySelectorAll('details[open]')].map(node => node.dataset.seq));
+  list.textContent = '';
+  if (!events.length) {
+    const item = document.createElement('li');
+    item.className = 'quiet'; item.textContent = '尚无事件'; list.append(item); return;
+  }
+  for (const e of [...events].reverse()) {
+    const row = document.createElement('li'), details = document.createElement('details');
+    details.dataset.seq = String(e.seq);
+    details.open = opened.has(details.dataset.seq);
+    const summary = document.createElement('summary');
+    for (const [tag, cls, label] of [
+      ['span','log-time','#'+e.seq+' · t='+e.tick], ['span','event-label',names[e.kind] || e.kind], ['code','',e.kind]
+    ]) {
+      const node = document.createElement(tag); node.className=cls; node.textContent=label; summary.append(node);
+    }
+    const raw = document.createElement('pre'); raw.textContent = JSON.stringify(e.data,null,2);
+    details.append(summary,raw); row.append(details); list.append(row);
+  }
+}
+function display(next) {
+  const changed = !panel || panel.seq !== next.seq;
+  panel = next;
+  const s = next.state;
+  el('tick').textContent = next.tick;
+  el('motion').value = s.motion; el('seat').value = next.seat;
+  el('driver-temp').textContent = s.climate.driver; el('passenger-temp').textContent = s.climate.passenger;
+  el('route').textContent = next.pois[s.navigation.destination] || '未导航';
+  if (!el('poi').options.length) {
+    for (const [id,label] of Object.entries(next.pois)) el('poi').add(new Option(label,id));
+  }
+  el('play-state').textContent = s.media.playing ? '播放中' : '已暂停';
+  el('media').textContent = s.media.playing ? '暂停媒体' : '播放媒体';
+  el('volume').textContent = '音量 '+s.media.volume+' / 100';
+  el('audio-status').textContent = (s.feedback.ducked ? '媒体已压低' : '常规音量')+' · '+(s.feedback.speaking ? '模拟播报中' : '播报空闲');
+  if (changed) history(next.events);
+  signal(true);
+}
+async function request(path, options) {
+  const response = await fetch(path, {cache:'no-store', ...options});
+  if (!response.ok) {
+    let reason = '';
+    try { reason = (await response.json()).error || ''; } catch {}
+    throw new Error(reason || 'HTTP '+response.status);
+  }
+  return response.json();
+}
+async function refresh() {
+  if (busy || refreshRunning) return;
+  const stamp = revision;
+  refreshRunning = true;
+  try {
+    const data = await request('/api/panel');
+    if (revision === stamp) display(data);
+  } catch { if (revision === stamp) signal(false); }
+  finally { refreshRunning = false; }
+}
+async function act(action, label) {
+  if (busy || !panel) return;
+  busy = true; revision++; el('controls').disabled = true;
+  let reconciled = false;
+  try {
+    const {panel: next,reply} = await request('/api/action', {
+      method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(action)
+    });
+    display(next); reconciled = true;
+    const message = reply.status === 'ok' ? '成功' : (reply.detail || (reply.status === 'timeout' ? '等待回执超时' : reply.status));
+    showMessage(label+' · '+message+'（t='+next.tick+'）', reply.status !== 'ok');
+  } catch (error) { showMessage(label+' · '+error.message,true); }
+  finally { busy = false; if (reconciled) signal(true); else refresh(); }
+}
+function tool(name,args) {
+  const bytes = crypto.getRandomValues(new Uint8Array(16));
+  const id = 'panel-' + Array.from(bytes, byte => byte.toString(16).padStart(2,'0')).join('');
+  return {op:'tool',id,name,args};
+}
+function temperature() {
+  const input = el('temperature');
+  return input.reportValidity() ? input.valueAsNumber : null;
+}
+el('seat').onchange = e => act({op:'speaker',seat:e.target.value},'设置环境座位');
+el('motion').onchange = e => act({op:'manual',domain:'motion',args:{value:e.target.value}},'设置运行状态');
+el('manual-climate').onclick = () => {
+  const celsius = temperature();
+  if (celsius !== null) act({op:'manual',domain:'climate',args:{seat:el('zone').value,celsius}},'手动调温');
+};
+el('agent-climate').onclick = () => {
+  const celsius = temperature();
+  if (celsius !== null) act(tool('climate.set',{celsius}),'Agent 调本侧');
+};
+el('navigate').onclick = () => act(tool('nav.start',{poi_id:el('poi').value}),'开始导航');
+el('media').onclick = () => act(tool('media.set',{playing:!panel.state.media.playing}),'媒体控制');
+el('chime').onclick = () => act({op:'feedback',kind:'chime'},'模拟提示音');
+el('reset').onclick = () => act({op:'reset'},'重置模拟器');
+try {
+  const previous = JSON.parse(sessionStorage.getItem('cabin.last-action'));
+  if (previous && typeof previous.text === 'string') showMessage(previous.text,previous.error);
+} catch {}
+refresh();
+setInterval(() => { if (!document.hidden) refresh(); }, 2000);
+</script>
+</body>
+</html>

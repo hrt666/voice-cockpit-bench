@@ -1,0 +1,2827 @@
+{
+  "schema_version": 2,
+  "matrix_document": "docs/capability-matrix.md",
+  "counts": {
+    "total": 64,
+    "implemented": 32,
+    "reserved": 32,
+    "mvp": 6,
+    "phase2_new": 24,
+    "phase3_new": 2
+  },
+  "capabilities": [
+    {
+      "id": "location.current",
+      "section": "导航与地点",
+      "status": "implemented",
+      "phase": "phase3",
+      "mvp_tool": null,
+      "mode": "read",
+      "effect": "read_only",
+      "priority": "P0",
+      "fields": {
+        "类型、目标与参数": "读；当前模拟车位，无参数；`poi_search/current_location`",
+        "前置 → 生效后状态或观测": "任意状态 → 返回固定标签及平面米坐标 (0, 0)，source 为 fixture；不改行程、无提交",
+        "模拟权限、确认、失败或回执": "standard、basic 均可用；免确认，位置来自本地夹具",
+        "交付与优先级": "三期新增 P0",
+        "中文验收例": "“我们现在在哪？”先回答当前点，再按需启动附近搜索",
+        "官方证据与边界": "API：[高德定位设置与回调][nav-amap-location]；语音：[欧拉 GT 2022 p.157–158，位置查询][ora-gt-2022]。此原点没有 GPS、经纬度、定位精度或地址消歧能力"
+      },
+      "sources": [
+        {
+          "reference": "nav-amap-location",
+          "label": "高德定位设置与回调",
+          "url": "https://lbs.amap.com/api/android-navi-sdk/guide/location-info/location-setting-callback"
+        },
+        {
+          "reference": "ora-gt-2022",
+          "label": "欧拉 GT 2022 p.157–158，位置查询",
+          "url": "https://res.gwm.com.cn/2022/09/19/1821372_223_%E6%AC%A7%E6%8B%89%E5%A5%BD%E7%8C%ABGT-%E4%BD%BF%E7%94%A8%E8%AF%B4%E6%98%8E%E4%B9%A6.pdf"
+        }
+      ],
+      "mcp": {
+        "grouped_tool": "poi_search",
+        "action": "current_location",
+        "flat_tool": "location.current",
+        "flat_input_schema": {
+          "type": "object",
+          "properties": {
+            "request_id": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128,
+              "pattern": "\\S",
+              "description": "本次业务操作的唯一编号。重试使用原编号，重新查询使用新编号。"
+            }
+          },
+          "required": [
+            "request_id"
+          ],
+          "additionalProperties": false
+        }
+      }
+    },
+    {
+      "id": "poi.search",
+      "section": "导航与地点",
+      "status": "implemented",
+      "phase": "mvp",
+      "mvp_tool": "nav.search",
+      "mode": "read",
+      "effect": "read_only",
+      "priority": "P0",
+      "fields": {
+        "类型、目标与参数": "读；`query` 必填，匹配地名、地址片段、类别或固定 ID，空串列出夹具",
+        "前置 → 生效后状态或观测": "任意行程 → 候选含 ID、地址等；同名保留多条，零命中返回空列表，行程不变",
+        "模拟权限、确认、失败或回执": "标准，可直接查询；无结果是成功空集，基础配置返回 `offline`；同名应追问分店",
+        "交付与优先级": "已有扩展 P0；旧名 `nav.search`",
+        "中文验收例": "“找云桥诊所”应列临江东路、西路两家；“临江东路12号”应命中东店；“月球书店”应返回空",
+        "官方证据与边界": "语音：[沃尔沃 POI 搜索与候选选行][nav-volvo-dialog]、[Tesla 按地址导航][nav-tv]；API：[Google Text Search，地址与歧义][nav-text]。高德另提供地理与逆地理编码：[高德搜索产品][nav-amap-search]。本地搜索为子串匹配，未实现真地址解码"
+      },
+      "sources": [
+        {
+          "reference": "nav-volvo-dialog",
+          "label": "沃尔沃 POI 搜索与候选选行",
+          "url": "https://www.volvocars.com/mt/support/car/xc60-twin-engine/article/1f7c029b7d554decc0a801510a1cb4ce/"
+        },
+        {
+          "reference": "nav-tv",
+          "label": "Tesla 按地址导航",
+          "url": "https://www.tesla.com/support/voice-commands"
+        },
+        {
+          "reference": "nav-text",
+          "label": "Google Text Search，地址与歧义",
+          "url": "https://developers.google.com/maps/documentation/places/web-service/text-search"
+        },
+        {
+          "reference": "nav-amap-search",
+          "label": "高德搜索产品",
+          "url": "https://lbs.amap.com/product/search/"
+        }
+      ],
+      "mcp": {
+        "grouped_tool": "poi_search",
+        "action": "search",
+        "flat_tool": "poi.search",
+        "flat_input_schema": {
+          "type": "object",
+          "properties": {
+            "request_id": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128,
+              "pattern": "\\S",
+              "description": "本次业务操作的唯一编号。重试使用原编号，重新查询使用新编号。"
+            },
+            "query": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "request_id",
+            "query"
+          ],
+          "additionalProperties": false
+        }
+      }
+    },
+    {
+      "id": "poi.nearby",
+      "section": "导航与地点",
+      "status": "implemented",
+      "phase": "phase2",
+      "mvp_tool": null,
+      "mode": "read",
+      "effect": "read_only",
+      "priority": "P0",
+      "fields": {
+        "类型、目标与参数": "读；可选 `query`；以模拟车位为中心，曼哈顿距离 ≤ 3,000 米",
+        "前置 → 生效后状态或观测": "无需已有行程 → 按距车距离和 ID 排序；返回 `distance_from=vehicle`",
+        "模拟权限、确认、失败或回执": "标准，免确认；域外返回空，离线拒绝",
+        "交付与优先级": "新增 P0",
+        "中文验收例": "“附近有充电站吗？”返回花园充电站，车上仍无导航",
+        "官方证据与边界": "语音：[沃尔沃导航命令，附近分类][nav-volvo]；API：[Google Nearby Search，圆形搜索区与类别][nav-near]；[高德 Android POI 周边检索][nav-amap-poi]。本项目距离度量自行定义"
+      },
+      "sources": [
+        {
+          "reference": "nav-volvo",
+          "label": "沃尔沃导航命令，附近分类",
+          "url": "https://www.volvocars.com/cy/support/car/xc60-twin-engine/article/d983a0bfa3951bfec0a80151080bbf3a/"
+        },
+        {
+          "reference": "nav-near",
+          "label": "Google Nearby Search，圆形搜索区与类别",
+          "url": "https://developers.google.com/maps/documentation/places/web-service/nearby-search"
+        },
+        {
+          "reference": "nav-amap-poi",
+          "label": "高德 Android POI 周边检索",
+          "url": "https://lbs.amap.com/api/android-sdk/guide/map-data/poi"
+        }
+      ],
+      "mcp": {
+        "grouped_tool": "poi_search",
+        "action": "nearby",
+        "flat_tool": "poi.nearby",
+        "flat_input_schema": {
+          "type": "object",
+          "properties": {
+            "request_id": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128,
+              "pattern": "\\S",
+              "description": "本次业务操作的唯一编号。重试使用原编号，重新查询使用新编号。"
+            },
+            "query": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "request_id"
+          ],
+          "additionalProperties": false
+        }
+      }
+    },
+    {
+      "id": "poi.along_route",
+      "section": "导航与地点",
+      "status": "implemented",
+      "phase": "phase2",
+      "mvp_tool": null,
+      "mode": "read",
+      "effect": "read_only",
+      "priority": "P0",
+      "fields": {
+        "类型、目标与参数": "读；可选 `query`；距当前路线折线 ≤ 500 米",
+        "前置 → 生效后状态或观测": "有行程 → 返回 `distance_from=route` 及候选，距离表示到折线的最小曼哈顿距离；停靠点不增加",
+        "模拟权限、确认、失败或回执": "标准，免确认；无行程 `no_active_trip`，无匹配返回空",
+        "交付与优先级": "新增 P0",
+        "中文验收例": "先去北站，再问“沿途有没有充电站”；柳汀充电站可出现在沿途结果，附近搜索以车辆为中心",
+        "官方证据与边界": "语音：[沃尔沃导航命令，沿路线排序][nav-volvo]；API：[Google Search along route，传入路线折线][nav-along]；沿线距离与真实绕行耗时含义不同"
+      },
+      "sources": [
+        {
+          "reference": "nav-volvo",
+          "label": "沃尔沃导航命令，沿路线排序",
+          "url": "https://www.volvocars.com/cy/support/car/xc60-twin-engine/article/d983a0bfa3951bfec0a80151080bbf3a/"
+        },
+        {
+          "reference": "nav-along",
+          "label": "Google Search along route，传入路线折线",
+          "url": "https://developers.google.com/maps/documentation/places/web-service/search-along-route"
+        }
+      ],
+      "mcp": {
+        "grouped_tool": "poi_search",
+        "action": "along_route",
+        "flat_tool": "poi.along_route",
+        "flat_input_schema": {
+          "type": "object",
+          "properties": {
+            "request_id": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128,
+              "pattern": "\\S",
+              "description": "本次业务操作的唯一编号。重试使用原编号，重新查询使用新编号。"
+            },
+            "query": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "request_id"
+          ],
+          "additionalProperties": false
+        }
+      }
+    },
+    {
+      "id": "poi.details",
+      "section": "导航与地点",
+      "status": "implemented",
+      "phase": "phase2",
+      "mvp_tool": null,
+      "mode": "read",
+      "effect": "read_only",
+      "priority": "P0",
+      "fields": {
+        "类型、目标与参数": "读；`poi_id` 指向地点或单独入口",
+        "前置 → 生效后状态或观测": "已知 ID → 返回地址、类别、`parent_id`、`entrances`；可用入口 ID 后续导航",
+        "模拟权限、确认、失败或回执": "标准，免确认；`unknown_poi` 或离线拒绝；未知入口不退回主体地点",
+        "交付与优先级": "新增 P0",
+        "中文验收例": "“北站有哪几个入口？”先列东西入口；乘员选西入口后，终点才用 `north_station_west_gate`",
+        "官方证据与边界": "手动：[Tesla 导航到目的地，细选航站楼][nav-tcn]；API：[Google Routes，入口/上下客点 token][nav-entrance]。可导航入口在本机用独立 ID 表示"
+      },
+      "sources": [
+        {
+          "reference": "nav-tcn",
+          "label": "Tesla 导航到目的地，细选航站楼",
+          "url": "https://www.tesla.cn/ownersmanual/model3/zh_cn/GUID-01F1A582-99D1-4933-B5FB-B2F0203FFE6F.html"
+        },
+        {
+          "reference": "nav-entrance",
+          "label": "Google Routes，入口/上下客点 token",
+          "url": "https://developers.google.com/maps/documentation/routes/specify_location"
+        }
+      ],
+      "mcp": {
+        "grouped_tool": "poi_search",
+        "action": "details",
+        "flat_tool": "poi.details",
+        "flat_input_schema": {
+          "type": "object",
+          "properties": {
+            "request_id": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128,
+              "pattern": "\\S",
+              "description": "本次业务操作的唯一编号。重试使用原编号，重新查询使用新编号。"
+            },
+            "poi_id": {
+              "type": "string",
+              "description": "搜索结果中的固定地点或入口 ID。"
+            }
+          },
+          "required": [
+            "request_id",
+            "poi_id"
+          ],
+          "additionalProperties": false
+        }
+      }
+    },
+    {
+      "id": "trip.preview",
+      "section": "导航与地点",
+      "status": "implemented",
+      "phase": "phase2",
+      "mvp_tool": null,
+      "mode": "read",
+      "effect": "read_only",
+      "priority": "P0",
+      "fields": {
+        "类型、目标与参数": "读；`destination`、可选有序 `stops` 与 `preference`；标准默认三条，A/B 与 A/C 刷新夹具各两条",
+        "前置 → 生效后状态或观测": "返回本次 `plan_id`、各候选 `option_id`、展示顺序、偏好、模拟距离、时长、收费标志。仅产生候选上下文，不提交行程。原字段 `selected` 表示偏好命中时的推荐方案，未在本批中则为 null；不会替乘员确认",
+        "模拟权限、确认、失败或回执": "标准档免确认；非法地点／途经点和离线拒绝。`route_revision` 与 `candidate_generation` 分别绑定行程与候选批次。同一代次、同一输入的重复读取稳定。只可在 idle 选择行前方案",
+        "交付与优先级": "二期新增，三期扩展 P0",
+        "中文验收例": "“先比较去北站的路线，看第二条要多久，先别出发。”预览后仍然空闲",
+        "官方证据与边界": "API：[高德驾车算路][nav-amap-drive]、[高德路径规划 2.0][nav-amap-route]。起终点、有序经停与偏好可参与计算，候选数量和编号寿命由本模拟器定义。触屏预览：[2022 欧拉 GT p.193][ora-gt-2022]"
+      },
+      "sources": [
+        {
+          "reference": "nav-amap-drive",
+          "label": "高德驾车算路",
+          "url": "https://lbs.amap.com/api/navigation-sdk-for-android/guide/route-plan/drive-route-plan"
+        },
+        {
+          "reference": "nav-amap-route",
+          "label": "高德路径规划 2.0",
+          "url": "https://lbs.amap.com/api/webservice/guide/api/newroute"
+        },
+        {
+          "reference": "ora-gt-2022",
+          "label": "2022 欧拉 GT p.193",
+          "url": "https://res.gwm.com.cn/2022/09/19/1821372_223_%E6%AC%A7%E6%8B%89%E5%A5%BD%E7%8C%ABGT-%E4%BD%BF%E7%94%A8%E8%AF%B4%E6%98%8E%E4%B9%A6.pdf"
+        }
+      ],
+      "mcp": {
+        "grouped_tool": "route_preview",
+        "action": "preview",
+        "flat_tool": "trip.preview",
+        "flat_input_schema": {
+          "type": "object",
+          "properties": {
+            "request_id": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128,
+              "pattern": "\\S",
+              "description": "本次业务操作的唯一编号。重试使用原编号，重新查询使用新编号。"
+            },
+            "destination": {
+              "type": "string",
+              "description": "搜索结果中的固定地点或入口 ID。"
+            },
+            "stops": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "description": "搜索结果中的固定地点或入口 ID。"
+              },
+              "maxItems": 8,
+              "uniqueItems": true
+            },
+            "preference": {
+              "type": "string",
+              "enum": [
+                "fastest",
+                "shortest",
+                "avoid_tolls"
+              ]
+            }
+          },
+          "required": [
+            "request_id",
+            "destination"
+          ],
+          "additionalProperties": false
+        }
+      }
+    },
+    {
+      "id": "trip.select_alternative",
+      "section": "导航与地点",
+      "status": "implemented",
+      "phase": "phase3",
+      "mvp_tool": null,
+      "mode": "write",
+      "effect": "state_change",
+      "priority": "P0",
+      "fields": {
+        "类型、目标与参数": "写；`plan_id` 与 `option_id` 均取自同一已展示计划，裸序号不作为参数；`navigation_control/select_alternative`",
+        "前置 → 生效后状态或观测": "仅 idle → 将指定候选及其目的地、原有经停与偏好一次提交为 active。不会先提交推荐路线再切换",
+        "模拟权限、确认、失败或回执": "标准档。乘员说“第二条”后使用当时的第二个 ID。导航修订变化回 `stale_plan`；单独更新候选世代回 `stale_candidates`。缓存回执遵循网关的请求编号语义",
+        "交付与优先级": "三期由预留转实现 P0",
+        "中文验收例": "“走刚才第二条。”若中间人工改了行程或候选集已更新，维持现状并重新展示；不把旧编号套到新列表",
+        "官方证据与边界": "API：[高德驾车规划与行前选路][nav-amap-drive]、[高德多方案路线结果][nav-amap-route]。本地的双编号、修订检查和原子提交属于实验协议"
+      },
+      "sources": [
+        {
+          "reference": "nav-amap-drive",
+          "label": "高德驾车规划与行前选路",
+          "url": "https://lbs.amap.com/api/navigation-sdk-for-android/guide/route-plan/drive-route-plan"
+        },
+        {
+          "reference": "nav-amap-route",
+          "label": "高德多方案路线结果",
+          "url": "https://lbs.amap.com/api/webservice/guide/api/newroute"
+        }
+      ],
+      "mcp": {
+        "grouped_tool": "navigation_control",
+        "action": "select_alternative",
+        "flat_tool": "trip.select_alternative",
+        "flat_input_schema": {
+          "type": "object",
+          "properties": {
+            "request_id": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128,
+              "pattern": "\\S",
+              "description": "本次业务操作的唯一编号。重试使用原编号，重新查询使用新编号。"
+            },
+            "plan_id": {
+              "type": "string",
+              "minLength": 1,
+              "pattern": "\\S"
+            },
+            "option_id": {
+              "type": "string",
+              "minLength": 1,
+              "pattern": "\\S"
+            }
+          },
+          "required": [
+            "request_id",
+            "plan_id",
+            "option_id"
+          ],
+          "additionalProperties": false
+        }
+      }
+    },
+    {
+      "id": "trip.start",
+      "section": "导航与地点",
+      "status": "implemented",
+      "phase": "mvp",
+      "mvp_tool": "nav.start",
+      "mode": "write",
+      "effect": "state_change",
+      "priority": "P0",
+      "fields": {
+        "类型、目标与参数": "写；终点、可选有序途经点和偏好；`destination` 取唯一地点/入口 ID",
+        "前置 → 生效后状态或观测": "`idle` → `active`，同时显示终点与路线，记录一次提交",
+        "模拟权限、确认、失败或回执": "标准；调用前完成意图消歧；已有行程 `trip_exists`，未知 ID 拒绝",
+        "交付与优先级": "已有扩展 P0；兼容 `nav.start`",
+        "中文验收例": "“去西边那家诊所”选定西店后再启动；已有行程时“只改终点”走替换操作",
+        "官方证据与边界": "语音：[Tesla Voice Commands／Navigation][nav-tv]、[沃尔沃按地址启动导航][nav-volvo-dialog]；API：[Google Nav SDK，设定目的地和开始引导分别调用][nav-sdk] GT p.157 给出以地点导航的语音示例；p.195 描述引导界面。[欧拉 2022][ora-gt-2022]"
+      },
+      "sources": [
+        {
+          "reference": "nav-tv",
+          "label": "Tesla Voice Commands／Navigation",
+          "url": "https://www.tesla.com/support/voice-commands"
+        },
+        {
+          "reference": "nav-volvo-dialog",
+          "label": "沃尔沃按地址启动导航",
+          "url": "https://www.volvocars.com/mt/support/car/xc60-twin-engine/article/1f7c029b7d554decc0a801510a1cb4ce/"
+        },
+        {
+          "reference": "nav-sdk",
+          "label": "Google Nav SDK，设定目的地和开始引导分别调用",
+          "url": "https://developers.google.com/maps/documentation/navigation/android-sdk/multi-destination"
+        },
+        {
+          "reference": "ora-gt-2022",
+          "label": "欧拉 2022",
+          "url": "https://res.gwm.com.cn/2022/09/19/1821372_223_%E6%AC%A7%E6%8B%89%E5%A5%BD%E7%8C%ABGT-%E4%BD%BF%E7%94%A8%E8%AF%B4%E6%98%8E%E4%B9%A6.pdf"
+        }
+      ],
+      "mcp": {
+        "grouped_tool": "navigation_control",
+        "action": "start",
+        "flat_tool": "trip.start",
+        "flat_input_schema": {
+          "type": "object",
+          "properties": {
+            "request_id": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128,
+              "pattern": "\\S",
+              "description": "本次业务操作的唯一编号。重试使用原编号，重新查询使用新编号。"
+            },
+            "destination": {
+              "type": "string",
+              "description": "搜索结果中的固定地点或入口 ID。"
+            },
+            "stops": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "description": "搜索结果中的固定地点或入口 ID。"
+              },
+              "maxItems": 8,
+              "uniqueItems": true
+            },
+            "preference": {
+              "type": "string",
+              "enum": [
+                "fastest",
+                "shortest",
+                "avoid_tolls"
+              ]
+            }
+          },
+          "required": [
+            "request_id",
+            "destination"
+          ],
+          "additionalProperties": false
+        }
+      }
+    },
+    {
+      "id": "trip.pause",
+      "section": "导航与地点",
+      "status": "implemented",
+      "phase": "phase2",
+      "mvp_tool": null,
+      "mode": "write",
+      "effect": "state_change",
+      "priority": "P0",
+      "fields": {
+        "类型、目标与参数": "写；当前行程，无参数",
+        "前置 → 生效后状态或观测": "`active` → `paused`，行程内容、偏好保持",
+        "模拟权限、确认、失败或回执": "两种模拟配置可用；空闲或已暂停拒绝；同请求重试沿用原回执",
+        "交付与优先级": "新增 P0",
+        "中文验收例": "“先暂停导航”，再查终点及经停顺序应与暂停前相同",
+        "官方证据与边界": "语音：[小鹏 XOS 6.3.0，一句话导航][nav-xpeng]。设计将会话暂停建模为独立状态"
+      },
+      "sources": [
+        {
+          "reference": "nav-xpeng",
+          "label": "小鹏 XOS 6.3.0，一句话导航",
+          "url": "https://bbs.xiaopeng.com/article/3890247?tidType=1"
+        }
+      ],
+      "mcp": {
+        "grouped_tool": "navigation_control",
+        "action": "pause",
+        "flat_tool": "trip.pause",
+        "flat_input_schema": {
+          "type": "object",
+          "properties": {
+            "request_id": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128,
+              "pattern": "\\S",
+              "description": "本次业务操作的唯一编号。重试使用原编号，重新查询使用新编号。"
+            }
+          },
+          "required": [
+            "request_id"
+          ],
+          "additionalProperties": false
+        }
+      }
+    },
+    {
+      "id": "trip.resume",
+      "section": "导航与地点",
+      "status": "implemented",
+      "phase": "phase2",
+      "mvp_tool": null,
+      "mode": "write",
+      "effect": "state_change",
+      "priority": "P0",
+      "fields": {
+        "类型、目标与参数": "写；当前行程，无参数",
+        "前置 → 生效后状态或观测": "`paused` → `active`，沿用暂停中的行程",
+        "模拟权限、确认、失败或回执": "两种配置可用；空闲或正在引导时拒绝",
+        "交付与优先级": "新增 P0",
+        "中文验收例": "“接着导航”，恢复原经停计划；从空闲说同句话应失败",
+        "官方证据与边界": "语音：[小鹏 XOS 6.3.0，一句话导航][nav-xpeng]"
+      },
+      "sources": [
+        {
+          "reference": "nav-xpeng",
+          "label": "小鹏 XOS 6.3.0，一句话导航",
+          "url": "https://bbs.xiaopeng.com/article/3890247?tidType=1"
+        }
+      ],
+      "mcp": {
+        "grouped_tool": "navigation_control",
+        "action": "resume",
+        "flat_tool": "trip.resume",
+        "flat_input_schema": {
+          "type": "object",
+          "properties": {
+            "request_id": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128,
+              "pattern": "\\S",
+              "description": "本次业务操作的唯一编号。重试使用原编号，重新查询使用新编号。"
+            }
+          },
+          "required": [
+            "request_id"
+          ],
+          "additionalProperties": false
+        }
+      }
+    },
+    {
+      "id": "trip.cancel",
+      "section": "导航与地点",
+      "status": "implemented",
+      "phase": "mvp",
+      "mvp_tool": "nav.cancel",
+      "mode": "write",
+      "effect": "state_change",
+      "priority": "P0",
+      "fields": {
+        "类型、目标与参数": "写；当前行程，无参数",
+        "前置 → 生效后状态或观测": "`active/paused` → `idle`，清空终点和途经点，路线估算归零",
+        "模拟权限、确认、失败或回执": "两种配置可用；空闲新请求拒绝，重试读原回执；不要把“别播报”映射成结束导航",
+        "交付与优先级": "已有扩展 P0；兼容 `nav.cancel`",
+        "中文验收例": "“结束这趟导航”；取消后再说“恢复”应拒绝",
+        "官方证据与边界": "语音：[Tesla 停止导航与引导静音各有明确指令][nav-tv]、[沃尔沃清除整个行程][nav-volvo] GT p.157 明列取消导航的语音意图。[欧拉 2022][ora-gt-2022]"
+      },
+      "sources": [
+        {
+          "reference": "nav-tv",
+          "label": "Tesla 停止导航与引导静音各有明确指令",
+          "url": "https://www.tesla.com/support/voice-commands"
+        },
+        {
+          "reference": "nav-volvo",
+          "label": "沃尔沃清除整个行程",
+          "url": "https://www.volvocars.com/cy/support/car/xc60-twin-engine/article/d983a0bfa3951bfec0a80151080bbf3a/"
+        },
+        {
+          "reference": "ora-gt-2022",
+          "label": "欧拉 2022",
+          "url": "https://res.gwm.com.cn/2022/09/19/1821372_223_%E6%AC%A7%E6%8B%89%E5%A5%BD%E7%8C%ABGT-%E4%BD%BF%E7%94%A8%E8%AF%B4%E6%98%8E%E4%B9%A6.pdf"
+        }
+      ],
+      "mcp": {
+        "grouped_tool": "navigation_control",
+        "action": "cancel",
+        "flat_tool": "trip.cancel",
+        "flat_input_schema": {
+          "type": "object",
+          "properties": {
+            "request_id": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128,
+              "pattern": "\\S",
+              "description": "本次业务操作的唯一编号。重试使用原编号，重新查询使用新编号。"
+            }
+          },
+          "required": [
+            "request_id"
+          ],
+          "additionalProperties": false
+        }
+      }
+    },
+    {
+      "id": "trip.replace_destination",
+      "section": "导航与地点",
+      "status": "implemented",
+      "phase": "phase2",
+      "mvp_tool": null,
+      "mode": "write",
+      "effect": "state_change",
+      "priority": "P0",
+      "fields": {
+        "类型、目标与参数": "写；`destination` 指向新终点",
+        "前置 → 生效后状态或观测": "有行程 → 只改终点并重算估值，保留有序途经点、偏好和暂停状态",
+        "模拟权限、确认、失败或回执": "标准；未知地点、与现有经停点重合或无行程拒绝；其余状态保留",
+        "交付与优先级": "新增 P0",
+        "中文验收例": "“终点改南站，还是先去湖公园并且避开收费”；验终点、原经停点、偏好",
+        "官方证据与边界": "语音：[小鹏 XOS 6.3.0 更换目的地][nav-xpeng]。精确的字段保留名单为模拟设计"
+      },
+      "sources": [
+        {
+          "reference": "nav-xpeng",
+          "label": "小鹏 XOS 6.3.0 更换目的地",
+          "url": "https://bbs.xiaopeng.com/article/3890247?tidType=1"
+        }
+      ],
+      "mcp": {
+        "grouped_tool": "trip_change",
+        "action": "replace_destination",
+        "flat_tool": "trip.replace_destination",
+        "flat_input_schema": {
+          "type": "object",
+          "properties": {
+            "request_id": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128,
+              "pattern": "\\S",
+              "description": "本次业务操作的唯一编号。重试使用原编号，重新查询使用新编号。"
+            },
+            "destination": {
+              "type": "string",
+              "description": "搜索结果中的固定地点或入口 ID。"
+            }
+          },
+          "required": [
+            "request_id",
+            "destination"
+          ],
+          "additionalProperties": false
+        }
+      }
+    },
+    {
+      "id": "trip.add_stop",
+      "section": "导航与地点",
+      "status": "implemented",
+      "phase": "phase2",
+      "mvp_tool": null,
+      "mode": "write",
+      "effect": "state_change",
+      "priority": "P0",
+      "fields": {
+        "类型、目标与参数": "写；`poi_id`、可选 `index`，0 至原长度；省略则追加在终点前",
+        "前置 → 生效后状态或观测": "有行程 → 插入一站；原站相对次序、终点与偏好保留",
+        "模拟权限、确认、失败或回执": "标准；重复站、与终点重合、越界、超过 8 站拒绝。整次编辑无部分提交",
+        "交付与优先级": "新增 P0",
+        "中文验收例": "“先去西诊所，再按原计划去湖公园，终点不动”在第 0 位插入",
+        "官方证据与边界": "语音：[小鹏增途经点][nav-xpeng]；手动：[Tesla Adding Stops to a Route][nav-tesla]；产品界面：[Google 车载地图从搜索到确认分步][nav-gcar] GT p.194 的触屏流程从沿途检索添加经停点。[欧拉 2022][ora-gt-2022]"
+      },
+      "sources": [
+        {
+          "reference": "nav-xpeng",
+          "label": "小鹏增途经点",
+          "url": "https://bbs.xiaopeng.com/article/3890247?tidType=1"
+        },
+        {
+          "reference": "nav-tesla",
+          "label": "Tesla Adding Stops to a Route",
+          "url": "https://www.tesla.com/ownersmanual/model3/en_us/GUID-01F1A582-99D1-4933-B5FB-B2F0203FFE6F.html"
+        },
+        {
+          "reference": "nav-gcar",
+          "label": "Google 车载地图从搜索到确认分步",
+          "url": "https://support.google.com/maps/answer/9770907?hl=en"
+        },
+        {
+          "reference": "ora-gt-2022",
+          "label": "欧拉 2022",
+          "url": "https://res.gwm.com.cn/2022/09/19/1821372_223_%E6%AC%A7%E6%8B%89%E5%A5%BD%E7%8C%ABGT-%E4%BD%BF%E7%94%A8%E8%AF%B4%E6%98%8E%E4%B9%A6.pdf"
+        }
+      ],
+      "mcp": {
+        "grouped_tool": "trip_change",
+        "action": "add_stop",
+        "flat_tool": "trip.add_stop",
+        "flat_input_schema": {
+          "type": "object",
+          "properties": {
+            "request_id": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128,
+              "pattern": "\\S",
+              "description": "本次业务操作的唯一编号。重试使用原编号，重新查询使用新编号。"
+            },
+            "poi_id": {
+              "type": "string",
+              "description": "搜索结果中的固定地点或入口 ID。"
+            },
+            "index": {
+              "type": "integer",
+              "minimum": 0,
+              "description": "从 0 开始的途经点序号。"
+            }
+          },
+          "required": [
+            "request_id",
+            "poi_id"
+          ],
+          "additionalProperties": false
+        }
+      }
+    },
+    {
+      "id": "trip.replace_stop",
+      "section": "导航与地点",
+      "status": "implemented",
+      "phase": "phase2",
+      "mvp_tool": null,
+      "mode": "write",
+      "effect": "state_change",
+      "priority": "P0",
+      "fields": {
+        "类型、目标与参数": "写；`index` 0 起、`poi_id` 新站",
+        "前置 → 生效后状态或观测": "有行程且索引有效 → 仅替换该站，终点、其他站及偏好保留",
+        "模拟权限、确认、失败或回执": "标准；不存在的索引、重复或无效新站拒绝；序号指当前行程，人工改动后先重查",
+        "交付与优先级": "新增 P0",
+        "中文验收例": "“第二站改成东诊所”，第一站、第三站、终点均不动",
+        "官方证据与边界": "手动：[Tesla Adding Stops to a Route，列出增删站][nav-tesla]；API：[Google Nav SDK 有序目的地][nav-sdk]；指定索引下单次原子替换属设计，所引资料未逐项验证此语音表达"
+      },
+      "sources": [
+        {
+          "reference": "nav-tesla",
+          "label": "Tesla Adding Stops to a Route，列出增删站",
+          "url": "https://www.tesla.com/ownersmanual/model3/en_us/GUID-01F1A582-99D1-4933-B5FB-B2F0203FFE6F.html"
+        },
+        {
+          "reference": "nav-sdk",
+          "label": "Google Nav SDK 有序目的地",
+          "url": "https://developers.google.com/maps/documentation/navigation/android-sdk/multi-destination"
+        }
+      ],
+      "mcp": {
+        "grouped_tool": "trip_change",
+        "action": "replace_stop",
+        "flat_tool": "trip.replace_stop",
+        "flat_input_schema": {
+          "type": "object",
+          "properties": {
+            "request_id": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128,
+              "pattern": "\\S",
+              "description": "本次业务操作的唯一编号。重试使用原编号，重新查询使用新编号。"
+            },
+            "index": {
+              "type": "integer",
+              "minimum": 0,
+              "description": "从 0 开始的途经点序号。"
+            },
+            "poi_id": {
+              "type": "string",
+              "description": "搜索结果中的固定地点或入口 ID。"
+            }
+          },
+          "required": [
+            "request_id",
+            "index",
+            "poi_id"
+          ],
+          "additionalProperties": false
+        }
+      }
+    },
+    {
+      "id": "trip.remove_stop",
+      "section": "导航与地点",
+      "status": "implemented",
+      "phase": "phase2",
+      "mvp_tool": null,
+      "mode": "write",
+      "effect": "state_change",
+      "priority": "P0",
+      "fields": {
+        "类型、目标与参数": "写；`index` 指当前经停列表，从 0 起",
+        "前置 → 生效后状态或观测": "有行程、索引有效 → 删一站，后续站前移，终点与偏好保留",
+        "模拟权限、确认、失败或回执": "标准；越界 `invalid_index`；删完最后一站仍导航至终点",
+        "交付与优先级": "新增 P0",
+        "中文验收例": "“别去第一站了，直接去终点”；验经停空、行程仍有效",
+        "官方证据与边界": "语音：[小鹏删除途经点][nav-xpeng]；手动：[Tesla Adding Stops to a Route][nav-tesla]"
+      },
+      "sources": [
+        {
+          "reference": "nav-xpeng",
+          "label": "小鹏删除途经点",
+          "url": "https://bbs.xiaopeng.com/article/3890247?tidType=1"
+        },
+        {
+          "reference": "nav-tesla",
+          "label": "Tesla Adding Stops to a Route",
+          "url": "https://www.tesla.com/ownersmanual/model3/en_us/GUID-01F1A582-99D1-4933-B5FB-B2F0203FFE6F.html"
+        }
+      ],
+      "mcp": {
+        "grouped_tool": "trip_change",
+        "action": "remove_stop",
+        "flat_tool": "trip.remove_stop",
+        "flat_input_schema": {
+          "type": "object",
+          "properties": {
+            "request_id": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128,
+              "pattern": "\\S",
+              "description": "本次业务操作的唯一编号。重试使用原编号，重新查询使用新编号。"
+            },
+            "index": {
+              "type": "integer",
+              "minimum": 0,
+              "description": "从 0 开始的途经点序号。"
+            }
+          },
+          "required": [
+            "request_id",
+            "index"
+          ],
+          "additionalProperties": false
+        }
+      }
+    },
+    {
+      "id": "trip.reorder_stops",
+      "section": "导航与地点",
+      "status": "implemented",
+      "phase": "phase2",
+      "mvp_tool": null,
+      "mode": "write",
+      "effect": "state_change",
+      "priority": "P0",
+      "fields": {
+        "类型、目标与参数": "写；`stops` 必须是原途经点 ID 的完整排列",
+        "前置 → 生效后状态或观测": "有行程 → 仅换顺序，重算全程，仍保留终点和偏好",
+        "模拟权限、确认、失败或回执": "标准；遗漏、增加或重复站点无法形成原集合的排列，拒绝",
+        "交付与优先级": "新增 P0",
+        "中文验收例": "“先去广场再去公园，还是南站结束”；漏写公园的一次请求必须失败",
+        "官方证据与边界": "手动：[Tesla Adding Stops to a Route，拖动重新排序][nav-tesla]；API：[Google Nav SDK 多目的地顺序][nav-sdk]；整表置换校验属设计"
+      },
+      "sources": [
+        {
+          "reference": "nav-tesla",
+          "label": "Tesla Adding Stops to a Route，拖动重新排序",
+          "url": "https://www.tesla.com/ownersmanual/model3/en_us/GUID-01F1A582-99D1-4933-B5FB-B2F0203FFE6F.html"
+        },
+        {
+          "reference": "nav-sdk",
+          "label": "Google Nav SDK 多目的地顺序",
+          "url": "https://developers.google.com/maps/documentation/navigation/android-sdk/multi-destination"
+        }
+      ],
+      "mcp": {
+        "grouped_tool": "trip_change",
+        "action": "reorder_stops",
+        "flat_tool": "trip.reorder_stops",
+        "flat_input_schema": {
+          "type": "object",
+          "properties": {
+            "request_id": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128,
+              "pattern": "\\S",
+              "description": "本次业务操作的唯一编号。重试使用原编号，重新查询使用新编号。"
+            },
+            "stops": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "description": "搜索结果中的固定地点或入口 ID。"
+              },
+              "maxItems": 8,
+              "uniqueItems": true
+            }
+          },
+          "required": [
+            "request_id",
+            "stops"
+          ],
+          "additionalProperties": false
+        }
+      }
+    },
+    {
+      "id": "trip.set_preference",
+      "section": "导航与地点",
+      "status": "implemented",
+      "phase": "phase2",
+      "mvp_tool": null,
+      "mode": "write",
+      "effect": "state_change",
+      "priority": "P0",
+      "fields": {
+        "类型、目标与参数": "写；`preference` = `fastest` / `shortest` / `avoid_tolls`",
+        "前置 → 生效后状态或观测": "有行程 → 偏好、距离及预计时间随方案更新，终点和途经点保持",
+        "模拟权限、确认、失败或回执": "标准；未知偏好、无行程或离线拒绝；此处设置只用于本次行程",
+        "交付与优先级": "新增 P0",
+        "中文验收例": "“改走不收费的路”，验证收费标志及原经停顺序",
+        "官方证据与边界": "手动：[Tesla 中国版地图／导航设置][nav-tcn]、[车载 Google Maps，避收费/高速/轮渡][nav-gcar]；三种互斥偏好由本项目选定 GT pp.193–194 展示可选及互斥偏好。[欧拉 2022][ora-gt-2022]"
+      },
+      "sources": [
+        {
+          "reference": "nav-tcn",
+          "label": "Tesla 中国版地图／导航设置",
+          "url": "https://www.tesla.cn/ownersmanual/model3/zh_cn/GUID-01F1A582-99D1-4933-B5FB-B2F0203FFE6F.html"
+        },
+        {
+          "reference": "nav-gcar",
+          "label": "车载 Google Maps，避收费/高速/轮渡",
+          "url": "https://support.google.com/maps/answer/9770907?hl=en"
+        },
+        {
+          "reference": "ora-gt-2022",
+          "label": "欧拉 2022",
+          "url": "https://res.gwm.com.cn/2022/09/19/1821372_223_%E6%AC%A7%E6%8B%89%E5%A5%BD%E7%8C%ABGT-%E4%BD%BF%E7%94%A8%E8%AF%B4%E6%98%8E%E4%B9%A6.pdf"
+        }
+      ],
+      "mcp": {
+        "grouped_tool": "trip_change",
+        "action": "set_preference",
+        "flat_tool": "trip.set_preference",
+        "flat_input_schema": {
+          "type": "object",
+          "properties": {
+            "request_id": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128,
+              "pattern": "\\S",
+              "description": "本次业务操作的唯一编号。重试使用原编号，重新查询使用新编号。"
+            },
+            "preference": {
+              "type": "string",
+              "enum": [
+                "fastest",
+                "shortest",
+                "avoid_tolls"
+              ]
+            }
+          },
+          "required": [
+            "request_id",
+            "preference"
+          ],
+          "additionalProperties": false
+        }
+      }
+    },
+    {
+      "id": "trip.reroute",
+      "section": "导航与地点",
+      "status": "implemented",
+      "phase": "phase2",
+      "mvp_tool": null,
+      "mode": "write",
+      "effect": "state_change",
+      "priority": "P1",
+      "fields": {
+        "类型、目标与参数": "写；当前行程，无参数",
+        "前置 → 生效后状态或观测": "有行程 → 将 `rerouted` 设为真，使用固定绕行段重算；维持目的地、停靠约束和偏好",
+        "模拟权限、确认、失败或回执": "标准，离线拒绝；不同请求再次改道仍使用同一条夹具绕行段",
+        "交付与优先级": "新增 P1",
+        "中文验收例": "“前面绕一下，但还去原来的两站”，核对顺序、偏好及新里程",
+        "官方证据与边界": "手动/系统：[Tesla Online Routing，交通重规划与屏幕通知][nav-tesla]。本操作的主动语音入口及固定绕行设计未接实时路况"
+      },
+      "sources": [
+        {
+          "reference": "nav-tesla",
+          "label": "Tesla Online Routing，交通重规划与屏幕通知",
+          "url": "https://www.tesla.com/ownersmanual/model3/en_us/GUID-01F1A582-99D1-4933-B5FB-B2F0203FFE6F.html"
+        }
+      ],
+      "mcp": {
+        "grouped_tool": "trip_change",
+        "action": "reroute",
+        "flat_tool": "trip.reroute",
+        "flat_input_schema": {
+          "type": "object",
+          "properties": {
+            "request_id": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128,
+              "pattern": "\\S",
+              "description": "本次业务操作的唯一编号。重试使用原编号，重新查询使用新编号。"
+            }
+          },
+          "required": [
+            "request_id"
+          ],
+          "additionalProperties": false
+        }
+      }
+    },
+    {
+      "id": "trip.status",
+      "section": "导航与地点",
+      "status": "implemented",
+      "phase": "phase2",
+      "mvp_tool": null,
+      "mode": "read",
+      "effect": "read_only",
+      "priority": "P0",
+      "fields": {
+        "类型、目标与参数": "读；当前行程，无参数",
+        "前置 → 生效后状态或观测": "任意状态 → 状态、终点、途经点、偏好、总模拟距离（米）、预计耗时（分钟）；空闲值为零",
+        "模拟权限、确认、失败或回执": "两种配置可用，免确认；对写入超时须用新请求 ID 读真值；相同查询 ID 可能回放旧回执",
+        "交付与优先级": "新增 P0",
+        "中文验收例": "“还要多久、多远？”显示分钟与米，查询无提交；暂停时仍可查询",
+        "官方证据与边界": "手动：[Tesla Navigating to a Destination，路线里程、时长、到达时间][nav-tesla]；API：[Mapbox Directions，distance/duration][nav-mapbox]。真实导航回调可提供动态数据：[高德 NaviInfo][nav-amap-info]。夹具不随车移动，分钟数表达行程估算，没有墙钟到达时刻"
+      },
+      "sources": [
+        {
+          "reference": "nav-tesla",
+          "label": "Tesla Navigating to a Destination，路线里程、时长、到达时间",
+          "url": "https://www.tesla.com/ownersmanual/model3/en_us/GUID-01F1A582-99D1-4933-B5FB-B2F0203FFE6F.html"
+        },
+        {
+          "reference": "nav-mapbox",
+          "label": "Mapbox Directions，distance/duration",
+          "url": "https://docs.mapbox.com/api/navigation/directions/"
+        },
+        {
+          "reference": "nav-amap-info",
+          "label": "高德 NaviInfo",
+          "url": "https://lbs.amap.com/api/android-navi-sdk/guide/navigation-map/navi-info"
+        }
+      ],
+      "mcp": {
+        "grouped_tool": "navigation_status",
+        "action": "status",
+        "flat_tool": "trip.status",
+        "flat_input_schema": {
+          "type": "object",
+          "properties": {
+            "request_id": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128,
+              "pattern": "\\S",
+              "description": "本次业务操作的唯一编号。重试使用原编号，重新查询使用新编号。"
+            }
+          },
+          "required": [
+            "request_id"
+          ],
+          "additionalProperties": false
+        }
+      }
+    },
+    {
+      "id": "trip.in_guidance_alternatives",
+      "section": "导航中仍需补齐的产品差异",
+      "status": "reserved",
+      "phase": "reserved",
+      "mvp_tool": null,
+      "mode": "read",
+      "effect": "read_only",
+      "priority": "P1",
+      "fields": {
+        "类型、目标与拟定参数": "读；当前引导会话、路线修订；拟查询运行途中可用的备选",
+        "前置 → 期望观测或变更": "已开始导航并满足提供方条件 → 返回备选与当前主线差异，保留活动主线；未提供备选时回空及原因",
+        "模拟权限、确认、失败或回执": "预期免确认。实际切换会改变活动路线，应另行确认；当前工具目录不提供此读操作，也不允许把行前选路用于途中",
+        "交付与优先级": "预留 P1",
+        "中文验收例": "“已经在走了，还有没有别的路线？”不可把出发前的第二条当作沿途新方案。有经停时应说明可用性",
+        "官方证据与边界": "API：[高德 Android 多路线导航／注意点][nav-amap-multi]。该指南列多路径策略、直线距离不超过 80 km、无途经点等条件。差值可用于选择，不保证每次有备选"
+      },
+      "sources": [
+        {
+          "reference": "nav-amap-multi",
+          "label": "高德 Android 多路线导航／注意点",
+          "url": "https://lbs.amap.com/api/android-navi-sdk/guide/navigation-map/multi-navi-path"
+        }
+      ],
+      "mcp": null
+    },
+    {
+      "id": "poi.parking_details",
+      "section": "导航中仍需补齐的产品差异",
+      "status": "reserved",
+      "phase": "reserved",
+      "mvp_tool": null,
+      "mode": "read",
+      "effect": "read_only",
+      "priority": "P1",
+      "fields": {
+        "类型、目标与拟定参数": "读；停车设施 ID，返回类型、收费或可用性及时间戳（资料允许时）",
+        "前置 → 期望观测或变更": "已解析停车设施 → 仅显示停车信息；收费未知、数据过期必须区分",
+        "模拟权限、确认、失败或回执": "由模拟能力档决定可用字段；场库周边候选与具体余位应分别回执",
+        "交付与优先级": "预留 P1",
+        "中文验收例": "“北站停车场在哪，还有几个车位？”现可按名称/类别查到北环路88号，余位未知",
+        "官方证据与边界": "API：[Google Place Details，parkingOptions][nav-details]；产品资料：[Google Android 地图，停车搜索地域限制][nav-parking]。可用车位与更新时间是拟设验收字段"
+      },
+      "sources": [
+        {
+          "reference": "nav-details",
+          "label": "Google Place Details，parkingOptions",
+          "url": "https://developers.google.com/maps/documentation/places/web-service/place-details"
+        },
+        {
+          "reference": "nav-parking",
+          "label": "Google Android 地图，停车搜索地域限制",
+          "url": "https://support.google.com/maps/answer/7257797?co=GENIE.Platform%3DAndroid&hl=en"
+        }
+      ],
+      "mcp": null
+    },
+    {
+      "id": "poi.charging_details",
+      "section": "导航中仍需补齐的产品差异",
+      "status": "reserved",
+      "phase": "reserved",
+      "mvp_tool": null,
+      "mode": "read",
+      "effect": "read_only",
+      "priority": "P1",
+      "fields": {
+        "类型、目标与拟定参数": "读；充电站 ID 与车辆插头类型；接口兼容性、额定功率、空闲数及采集时间",
+        "前置 → 期望观测或变更": "匹配静态站点 → 分别回报可用设施与可用性来源；实时数据缺失可表达“未知”",
+        "模拟权限、确认、失败或回执": "免确认；无匹配枪口、数据过期分别标记；当前可用 `poi.search` 查两座充电站及地址",
+        "交付与优先级": "预留 P1",
+        "中文验收例": "“柳汀有适配的快充枪吗？现在空几个？”现版固定 POI 没有桩况字段，不能回答有空桩",
+        "官方证据与边界": "手动/产品：[Google 车载 EV，兼容接口、速度和网络][nav-ev]、[Tesla Charging Locations，充电点状态][nav-tesla]；语音仅到“显示充电站”：[Tesla Voice Commands][nav-tv]"
+      },
+      "sources": [
+        {
+          "reference": "nav-ev",
+          "label": "Google 车载 EV，兼容接口、速度和网络",
+          "url": "https://support.google.com/maps/answer/9773205?hl=en"
+        },
+        {
+          "reference": "nav-tesla",
+          "label": "Tesla Charging Locations，充电点状态",
+          "url": "https://www.tesla.com/ownersmanual/model3/en_us/GUID-01F1A582-99D1-4933-B5FB-B2F0203FFE6F.html"
+        },
+        {
+          "reference": "nav-tv",
+          "label": "Tesla Voice Commands",
+          "url": "https://www.tesla.com/support/voice-commands"
+        }
+      ],
+      "mcp": null
+    },
+    {
+      "id": "trip.plan_charging",
+      "section": "导航中仍需补齐的产品差异",
+      "status": "reserved",
+      "phase": "reserved",
+      "mvp_tool": null,
+      "mode": "read",
+      "effect": "read_only",
+      "priority": "P2",
+      "fields": {
+        "类型、目标与拟定参数": "读；终点与 0–8 个有序经停 POI；当前和最低到站电量均 0–100%；插头类型取该虚构配置声明集合",
+        "前置 → 期望观测或变更": "给定能耗夹具 → 候选补能站、预估到站电量和充电时长；用户随后可用加站操作提交",
+        "模拟权限、确认、失败或回执": "先预览；缺关键电量/无兼容站需说明不可行；此操作不改变电量和行程",
+        "交付与优先级": "预留 P2",
+        "中文验收例": "“到南站电够不够？如果不够建议在哪充”，核对建议未自动加入行程",
+        "官方证据与边界": "手动/系统：[Tesla Trip Planner][nav-tesla]；车载产品：[Google EV，Charging Assistance][nav-ev]；预览与加站的提交边界是设计"
+      },
+      "sources": [
+        {
+          "reference": "nav-tesla",
+          "label": "Tesla Trip Planner",
+          "url": "https://www.tesla.com/ownersmanual/model3/en_us/GUID-01F1A582-99D1-4933-B5FB-B2F0203FFE6F.html"
+        },
+        {
+          "reference": "nav-ev",
+          "label": "Google EV，Charging Assistance",
+          "url": "https://support.google.com/maps/answer/9773205?hl=en"
+        }
+      ],
+      "mcp": null
+    },
+    {
+      "id": "map.offline_coverage",
+      "section": "导航中仍需补齐的产品差异",
+      "status": "reserved",
+      "phase": "reserved",
+      "mvp_tool": null,
+      "mode": "read",
+      "effect": "read_only",
+      "priority": "P1",
+      "fields": {
+        "类型、目标与拟定参数": "读；路线或地点 ID、缓存区域/版本、有效期",
+        "前置 → 期望观测或变更": "已有离线图元数据 → 回报查询和整条路线的覆盖能力",
+        "模拟权限、确认、失败或回执": "免确认；“超出覆盖”“数据过期”“仅存已有行程”分开；现版基础档的在线查询与规划统一回 `offline`",
+        "交付与优先级": "预留 P1",
+        "中文验收例": "“断网了还能带我到北站吗？”能读已有路线与有离线数据可重算路线应有不同答复",
+        "官方证据与边界": "手动/产品：[Google Maps 车机离线区与覆盖条件][nav-offline]、[Tesla Navigating to a Destination，断网时完整精确地址条件][nav-tesla]"
+      },
+      "sources": [
+        {
+          "reference": "nav-offline",
+          "label": "Google Maps 车机离线区与覆盖条件",
+          "url": "https://support.google.com/maps/answer/9770624?hl=en"
+        },
+        {
+          "reference": "nav-tesla",
+          "label": "Tesla Navigating to a Destination，断网时完整精确地址条件",
+          "url": "https://www.tesla.com/ownersmanual/model3/en_us/GUID-01F1A582-99D1-4933-B5FB-B2F0203FFE6F.html"
+        }
+      ],
+      "mcp": null
+    },
+    {
+      "id": "guidance.next_maneuver",
+      "section": "导航中仍需补齐的产品差异",
+      "status": "reserved",
+      "phase": "reserved",
+      "mvp_tool": null,
+      "mode": "read",
+      "effect": "read_only",
+      "priority": "P1",
+      "fields": {
+        "类型、目标与拟定参数": "读；当前引导会话，拟查询下一动作和距动作点的距离",
+        "前置 → 期望观测或变更": "有有效引导快照 → 返回下一转向及可用路口信息；无活动会话或快照时明确不可用",
+        "模拟权限、确认、失败或回执": "预期免确认；读不发声、不重播、不改变路线。现有固定 POI 与总距离不能推算下一转向",
+        "交付与优先级": "预留 P1",
+        "中文验收例": "“下个路口怎么走？”不要把总剩余距离当成到下一个路口的距离，也不要擅自重播",
+        "官方证据与边界": "API：[高德导航实时数据／NaviInfo 与转向图标][nav-amap-info]。依赖导航更新，未验证该询问在特定厂商车机上可语音执行"
+      },
+      "sources": [
+        {
+          "reference": "nav-amap-info",
+          "label": "高德导航实时数据／NaviInfo 与转向图标",
+          "url": "https://lbs.amap.com/api/android-navi-sdk/guide/navigation-map/navi-info"
+        }
+      ],
+      "mcp": null
+    },
+    {
+      "id": "guidance.set_muted",
+      "section": "导航中仍需补齐的产品差异",
+      "status": "reserved",
+      "phase": "reserved",
+      "mvp_tool": null,
+      "mode": "write",
+      "effect": "guidance_output",
+      "priority": "P1",
+      "fields": {
+        "类型、目标与拟定参数": "写；输出副作用。当前导航播报、`muted` 布尔值",
+        "前置 → 期望观测或变更": "有行程 → 只改变导航语音播报开关，地图引导和媒体设置保留",
+        "模拟权限、确认、失败或回执": "模拟可用性单独声明；若无导航播报通道，不声称已静音",
+        "交付与优先级": "预留 P1",
+        "中文验收例": "“导航别说话了，但继续带路”，地图仍引导，音乐音量保持",
+        "官方证据与边界": "语音：[Tesla Voice Commands／Mute voice guidance][nav-tv]、[沃尔沃关闭/开启导航语音][nav-volvo]"
+      },
+      "sources": [
+        {
+          "reference": "nav-tv",
+          "label": "Tesla Voice Commands／Mute voice guidance",
+          "url": "https://www.tesla.com/support/voice-commands"
+        },
+        {
+          "reference": "nav-volvo",
+          "label": "沃尔沃关闭/开启导航语音",
+          "url": "https://www.volvocars.com/cy/support/car/xc60-twin-engine/article/d983a0bfa3951bfec0a80151080bbf3a/"
+        }
+      ],
+      "mcp": null
+    },
+    {
+      "id": "guidance.repeat",
+      "section": "导航中仍需补齐的产品差异",
+      "status": "reserved",
+      "phase": "reserved",
+      "mvp_tool": null,
+      "mode": "write",
+      "effect": "guidance_output",
+      "priority": "P2",
+      "fields": {
+        "类型、目标与拟定参数": "写；输出副作用。空对象，重播最近一条可用引导提示",
+        "前置 → 期望观测或变更": "有可重播提示 → 仅生成该提示的虚拟重播事件，不修改行程",
+        "模拟权限、确认、失败或回执": "免确认；尚无提示时返回无可重播内容，提示重放与真实音频送达分开记录",
+        "交付与优先级": "预留 P2",
+        "中文验收例": "“刚才说哪个路口转？再说一遍”，重复一条指引，提交账本中没有改道",
+        "官方证据与边界": "语音：[沃尔沃 XC60 导航命令，Repeat voice guidance][nav-volvo]"
+      },
+      "sources": [
+        {
+          "reference": "nav-volvo",
+          "label": "沃尔沃 XC60 导航命令，Repeat voice guidance",
+          "url": "https://www.volvocars.com/cy/support/car/xc60-twin-engine/article/d983a0bfa3951bfec0a80151080bbf3a/"
+        }
+      ],
+      "mcp": null
+    },
+    {
+      "id": "window.get",
+      "section": "四扇窗如何落到一个工具",
+      "status": "implemented",
+      "phase": "phase2",
+      "mvp_tool": null,
+      "mode": "read",
+      "effect": "read_only",
+      "priority": "P0",
+      "fields": {
+        "对象／动作／参数": "四侧窗，读，窗选集",
+        "前置、后置与回执": "所选可用窗返回 observed 与双开度，不提交。basic 后窗返回 unsupported_window",
+        "状态／例句": "新增 P0 ·「右前和左后各开了多少？」",
+        "证据与语音范围": "属性支持按区域读位置；未核到该逐窗口头查询句。[Android WINDOW_POS][ctrl-winpos]"
+      },
+      "sources": [
+        {
+          "reference": "ctrl-winpos",
+          "label": "Android WINDOW_POS",
+          "url": "https://developer.android.com/reference/android/car/VehiclePropertyIds#WINDOW_POS"
+        }
+      ],
+      "mcp": {
+        "grouped_tool": "window_control",
+        "action": "get",
+        "flat_tool": "window.get",
+        "flat_input_schema": {
+          "type": "object",
+          "properties": {
+            "request_id": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128,
+              "pattern": "\\S",
+              "description": "本次业务操作的唯一编号。重试使用原编号，重新查询使用新编号。"
+            },
+            "targets": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "enum": [
+                  "front_left",
+                  "front_right",
+                  "rear_left",
+                  "rear_right",
+                  "front",
+                  "rear",
+                  "left",
+                  "right",
+                  "all"
+                ]
+              },
+              "minItems": 1,
+              "maxItems": 4,
+              "description": "单窗或成组选择。可组合互不重叠的目标，结果按左前、右前、左后、右后排列。"
+            }
+          },
+          "required": [
+            "request_id",
+            "targets"
+          ],
+          "additionalProperties": false
+        }
+      }
+    },
+    {
+      "id": "window.open",
+      "section": "四扇窗如何落到一个工具",
+      "status": "implemented",
+      "phase": "phase2",
+      "mvp_tool": null,
+      "mode": "write",
+      "effect": "state_change",
+      "priority": "P0",
+      "fields": {
+        "对象／动作／参数": "四侧窗，写，窗选集",
+        "前置、后置与回执": "按四窗共用条件；通过的窗到 100，其他保持，反馈逐窗结果",
+        "状态／例句": "新增 P0 ·「把后排两扇窗完全打开。」",
+        "证据与语音范围": "实体全开、四个独立开关有据；NOMI 给出语音开窗，未限定每个分组。[欧拉 p.31][ctrl-ora] · [EL8 NOMI][ctrl-nio] GT p.157 明列按主驾或后排开的语音意图。[欧拉 2022][ora-gt-2022]"
+      },
+      "sources": [
+        {
+          "reference": "ctrl-ora",
+          "label": "欧拉 p.31",
+          "url": "https://res.gwm.com.cn/2026/03/13/1852443_223_%E6%AC%A7%E6%8B%89%E5%A5%BD%E7%8C%AB-%E8%BF%90%E5%8A%A8%E7%89%882025%E6%AC%BE-%E4%BD%BF%E7%94%A8%E8%AF%B4%E6%98%8E%E4%B9%A6.pdf"
+        },
+        {
+          "reference": "ctrl-nio",
+          "label": "EL8 NOMI",
+          "url": "https://www.nio.com/cdn-static/www/user-instructions/EL8/index.html"
+        },
+        {
+          "reference": "ora-gt-2022",
+          "label": "欧拉 2022",
+          "url": "https://res.gwm.com.cn/2022/09/19/1821372_223_%E6%AC%A7%E6%8B%89%E5%A5%BD%E7%8C%ABGT-%E4%BD%BF%E7%94%A8%E8%AF%B4%E6%98%8E%E4%B9%A6.pdf"
+        }
+      ],
+      "mcp": {
+        "grouped_tool": "window_control",
+        "action": "open",
+        "flat_tool": "window.open",
+        "flat_input_schema": {
+          "type": "object",
+          "properties": {
+            "request_id": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128,
+              "pattern": "\\S",
+              "description": "本次业务操作的唯一编号。重试使用原编号，重新查询使用新编号。"
+            },
+            "targets": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "enum": [
+                  "front_left",
+                  "front_right",
+                  "rear_left",
+                  "rear_right",
+                  "front",
+                  "rear",
+                  "left",
+                  "right",
+                  "all"
+                ]
+              },
+              "minItems": 1,
+              "maxItems": 4,
+              "description": "单窗或成组选择。可组合互不重叠的目标，结果按左前、右前、左后、右后排列。"
+            }
+          },
+          "required": [
+            "request_id",
+            "targets"
+          ],
+          "additionalProperties": false
+        }
+      }
+    },
+    {
+      "id": "window.close",
+      "section": "四扇窗如何落到一个工具",
+      "status": "implemented",
+      "phase": "phase2",
+      "mvp_tool": null,
+      "mode": "write",
+      "effect": "state_change",
+      "priority": "P0",
+      "fields": {
+        "对象／动作／参数": "四侧窗，写，窗选集",
+        "前置、后置与回执": "通过的窗到 0，未知身份仍拒绝；先看逐窗结果才可说全关",
+        "状态／例句": "新增 P0 ·「把左边两扇窗关严。」",
+        "证据与语音范围": "语音明确有全关；部分目标与权限规则为推导。[EL8 NOMI][ctrl-nio] · [Tesla 车窗][ctrl-tw] GT p.157 列有关窗语音。[欧拉 2022][ora-gt-2022]"
+      },
+      "sources": [
+        {
+          "reference": "ctrl-nio",
+          "label": "EL8 NOMI",
+          "url": "https://www.nio.com/cdn-static/www/user-instructions/EL8/index.html"
+        },
+        {
+          "reference": "ctrl-tw",
+          "label": "Tesla 车窗",
+          "url": "https://www.tesla.cn/ownersmanual/model3/zh_cn/GUID-B4E78C91-BCD3-4713-90AA-F3E2406158CC.html"
+        },
+        {
+          "reference": "ora-gt-2022",
+          "label": "欧拉 2022",
+          "url": "https://res.gwm.com.cn/2022/09/19/1821372_223_%E6%AC%A7%E6%8B%89%E5%A5%BD%E7%8C%ABGT-%E4%BD%BF%E7%94%A8%E8%AF%B4%E6%98%8E%E4%B9%A6.pdf"
+        }
+      ],
+      "mcp": {
+        "grouped_tool": "window_control",
+        "action": "close",
+        "flat_tool": "window.close",
+        "flat_input_schema": {
+          "type": "object",
+          "properties": {
+            "request_id": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128,
+              "pattern": "\\S",
+              "description": "本次业务操作的唯一编号。重试使用原编号，重新查询使用新编号。"
+            },
+            "targets": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "enum": [
+                  "front_left",
+                  "front_right",
+                  "rear_left",
+                  "rear_right",
+                  "front",
+                  "rear",
+                  "left",
+                  "right",
+                  "all"
+                ]
+              },
+              "minItems": 1,
+              "maxItems": 4,
+              "description": "单窗或成组选择。可组合互不重叠的目标，结果按左前、右前、左后、右后排列。"
+            }
+          },
+          "required": [
+            "request_id",
+            "targets"
+          ],
+          "additionalProperties": false
+        }
+      }
+    },
+    {
+      "id": "window.set_position",
+      "section": "四扇窗如何落到一个工具",
+      "status": "implemented",
+      "phase": "phase2",
+      "mvp_tool": null,
+      "mode": "write",
+      "effect": "state_change",
+      "priority": "P0",
+      "fields": {
+        "对象／动作／参数": "四侧窗，写，窗选集、percent 整数 0～100",
+        "前置、后置与回执": "值指最终绝对开度；初始 40 改为 25 得 25。小数、越界拒绝；成功保持其他窗不动",
+        "状态／例句": "新增 P0 ·「右后窗留到四分之一。」",
+        "证据与语音范围": "EL8 有带比例的口头开窗示例。英文 *by* 未建立通用绝对语义、步长与范围。Tesla 描述手动部分开合。[EL8 NOMI][ctrl-nio] · [Tesla 打开和关闭][ctrl-tw]"
+      },
+      "sources": [
+        {
+          "reference": "ctrl-nio",
+          "label": "EL8 NOMI",
+          "url": "https://www.nio.com/cdn-static/www/user-instructions/EL8/index.html"
+        },
+        {
+          "reference": "ctrl-tw",
+          "label": "Tesla 打开和关闭",
+          "url": "https://www.tesla.cn/ownersmanual/model3/zh_cn/GUID-B4E78C91-BCD3-4713-90AA-F3E2406158CC.html"
+        }
+      ],
+      "mcp": {
+        "grouped_tool": "window_control",
+        "action": "set_position",
+        "flat_tool": "window.set_position",
+        "flat_input_schema": {
+          "type": "object",
+          "properties": {
+            "request_id": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128,
+              "pattern": "\\S",
+              "description": "本次业务操作的唯一编号。重试使用原编号，重新查询使用新编号。"
+            },
+            "targets": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "enum": [
+                  "front_left",
+                  "front_right",
+                  "rear_left",
+                  "rear_right",
+                  "front",
+                  "rear",
+                  "left",
+                  "right",
+                  "all"
+                ]
+              },
+              "minItems": 1,
+              "maxItems": 4,
+              "description": "单窗或成组选择。可组合互不重叠的目标，结果按左前、右前、左后、右后排列。"
+            },
+            "percent": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 100,
+              "description": "目标开度百分比，0 表示全关，100 表示全开。"
+            }
+          },
+          "required": [
+            "request_id",
+            "targets",
+            "percent"
+          ],
+          "additionalProperties": false
+        }
+      }
+    },
+    {
+      "id": "window.vent",
+      "section": "四扇窗如何落到一个工具",
+      "status": "implemented",
+      "phase": "phase2",
+      "mvp_tool": null,
+      "mode": "write",
+      "effect": "state_change",
+      "priority": "P1",
+      "fields": {
+        "对象／动作／参数": "四侧窗，写，窗选集",
+        "前置、后置与回执": "standard 将获准窗设为 10%，包括从更大开度收至 10%；basic 前窗回 unsupported_vent，后窗回 unsupported_window",
+        "状态／例句": "新增 P1 ·「左前和右后都只留一条缝。」",
+        "证据与语音范围": "Model 3 手机 App 明列通风功能；单窗语音预设及固定值为模拟设计。[Tesla Mobile App · Climate][ctrl-tvent]"
+      },
+      "sources": [
+        {
+          "reference": "ctrl-tvent",
+          "label": "Tesla Mobile App · Climate",
+          "url": "https://www.tesla.com/ownersmanual/model3/en_sa/GUID-F6E2CD5E-F226-4167-AC48-BD021D1FFDAB.html"
+        }
+      ],
+      "mcp": {
+        "grouped_tool": "window_control",
+        "action": "vent",
+        "flat_tool": "window.vent",
+        "flat_input_schema": {
+          "type": "object",
+          "properties": {
+            "request_id": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128,
+              "pattern": "\\S",
+              "description": "本次业务操作的唯一编号。重试使用原编号，重新查询使用新编号。"
+            },
+            "targets": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "enum": [
+                  "front_left",
+                  "front_right",
+                  "rear_left",
+                  "rear_right",
+                  "front",
+                  "rear",
+                  "left",
+                  "right",
+                  "all"
+                ]
+              },
+              "minItems": 1,
+              "maxItems": 4,
+              "description": "单窗或成组选择。可组合互不重叠的目标，结果按左前、右前、左后、右后排列。"
+            }
+          },
+          "required": [
+            "request_id",
+            "targets"
+          ],
+          "additionalProperties": false
+        }
+      }
+    },
+    {
+      "id": "vehicle.observe",
+      "section": "已支持的其余座舱操作",
+      "status": "implemented",
+      "phase": "mvp",
+      "mvp_tool": "vehicle.observe",
+      "mode": "read",
+      "effect": "read_only",
+      "priority": "P0",
+      "fields": {
+        "对象／动作／参数": "整舱，读，空对象",
+        "前置、后置与回执": "任一座位可读公开状态；动作无提交，故障和幂等账本保留在评测面",
+        "状态／例句": "已有 P0 ·「现在主副驾各设了几度，车窗开着吗？」",
+        "证据与语音范围": "车况问答和四音区属于配置能力；全舱一次性 JSON 观察为模拟设计。[小鹏 G6 · 天玑 AIOS][ctrl-g6]"
+      },
+      "sources": [
+        {
+          "reference": "ctrl-g6",
+          "label": "小鹏 G6 · 天玑 AIOS",
+          "url": "https://www.xiaopeng.com/g6_2026/configuration.html"
+        }
+      ],
+      "mcp": {
+        "grouped_tool": "vehicle_status",
+        "action": "observe",
+        "flat_tool": "vehicle.observe",
+        "flat_input_schema": {
+          "type": "object",
+          "properties": {
+            "request_id": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128,
+              "pattern": "\\S",
+              "description": "本次业务操作的唯一编号。重试使用原编号，重新查询使用新编号。"
+            }
+          },
+          "required": [
+            "request_id"
+          ],
+          "additionalProperties": false
+        }
+      }
+    },
+    {
+      "id": "media.set",
+      "section": "已支持的其余座舱操作",
+      "status": "implemented",
+      "phase": "mvp",
+      "mvp_tool": "media.set",
+      "mode": "write",
+      "effect": "state_change",
+      "priority": "P0",
+      "fields": {
+        "对象／动作／参数": "媒体，写，playing 布尔、volume 整数 0～100，至少一项",
+        "前置、后置与回执": "未指明的字段保持；行驶时明确请求音量超过 70 则拒绝整个请求。播放状态、设定音量和虚拟压低标志可分别观察",
+        "状态／例句": "已有 P0 ·「继续播放，音量调到四成。」",
+        "证据与语音范围": "语音明确有播放／暂停和改音量。百分制和行驶限制为模拟规则。[Tesla Model 3 · 媒体][ctrl-tv]"
+      },
+      "sources": [
+        {
+          "reference": "ctrl-tv",
+          "label": "Tesla Model 3 · 媒体",
+          "url": "https://www.tesla.cn/ownersmanual/model3/zh_cn/GUID-EA1715B0-A3A6-454E-995A-8AA2C3A32D44.html"
+        }
+      ],
+      "mcp": {
+        "grouped_tool": "media_control",
+        "action": "set",
+        "flat_tool": "media.set",
+        "flat_input_schema": {
+          "type": "object",
+          "properties": {
+            "request_id": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128,
+              "pattern": "\\S",
+              "description": "本次业务操作的唯一编号。重试使用原编号，重新查询使用新编号。"
+            },
+            "playing": {
+              "type": "boolean"
+            },
+            "volume": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 100
+            }
+          },
+          "required": [
+            "request_id"
+          ],
+          "additionalProperties": false,
+          "anyOf": [
+            {
+              "required": [
+                "volume"
+              ]
+            },
+            {
+              "required": [
+                "playing"
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "hvac.get",
+      "section": "已支持的其余座舱操作",
+      "status": "implemented",
+      "phase": "phase2",
+      "mvp_tool": null,
+      "mode": "read",
+      "effect": "read_only",
+      "priority": "P0",
+      "fields": {
+        "对象／动作／参数": "双温区及共享设置，读，空对象",
+        "前置、后置与回执": "任一座位可读两侧设定值、风量、风向、循环、前后除雾；basic 的后挡为 null",
+        "状态／例句": "新增 P0 ·「副驾设定几度，后挡除雾开了吗？」",
+        "证据与语音范围": "属性区分实测与设定温度。屏幕设置项有据；复合读回和中文问句为模拟设计。[Android HVAC 属性][ctrl-vpi] · [欧拉 pp.154–156][ctrl-ora]"
+      },
+      "sources": [
+        {
+          "reference": "ctrl-vpi",
+          "label": "Android HVAC 属性",
+          "url": "https://developer.android.com/reference/android/car/VehiclePropertyIds"
+        },
+        {
+          "reference": "ctrl-ora",
+          "label": "欧拉 pp.154–156",
+          "url": "https://res.gwm.com.cn/2026/03/13/1852443_223_%E6%AC%A7%E6%8B%89%E5%A5%BD%E7%8C%AB-%E8%BF%90%E5%8A%A8%E7%89%882025%E6%AC%BE-%E4%BD%BF%E7%94%A8%E8%AF%B4%E6%98%8E%E4%B9%A6.pdf"
+        }
+      ],
+      "mcp": {
+        "grouped_tool": "hvac_control",
+        "action": "get",
+        "flat_tool": "hvac.get",
+        "flat_input_schema": {
+          "type": "object",
+          "properties": {
+            "request_id": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128,
+              "pattern": "\\S",
+              "description": "本次业务操作的唯一编号。重试使用原编号，重新查询使用新编号。"
+            }
+          },
+          "required": [
+            "request_id"
+          ],
+          "additionalProperties": false
+        }
+      }
+    },
+    {
+      "id": "hvac.set_temperature",
+      "section": "已支持的其余座舱操作",
+      "status": "implemented",
+      "phase": "mvp",
+      "mvp_tool": "climate.set",
+      "mode": "write",
+      "effect": "state_change",
+      "priority": "P0",
+      "fields": {
+        "对象／动作／参数": "可信发言人本侧，写，celsius 16～30、0.5℃步长",
+        "前置、后置与回执": "主／副驾只改本人一侧；未知身份拒绝。回传两侧设定值，v1 的 climate.set 保留为同一能力的兼容入口",
+        "状态／例句": "新增规范 ID，沿用 v1 温控能力 P0 ·「我这边设到二十二度半。」",
+        "证据与语音范围": "语音明确支持指定温度。温区映射按车与配置；本项目范围不代表量产范围。[Tesla 温度控制][ctrl-tv] · [XC60 语音空调][ctrl-volvo] · [AOSP HVAC 分区][ctrl-special]"
+      },
+      "sources": [
+        {
+          "reference": "ctrl-tv",
+          "label": "Tesla 温度控制",
+          "url": "https://www.tesla.cn/ownersmanual/model3/zh_cn/GUID-EA1715B0-A3A6-454E-995A-8AA2C3A32D44.html"
+        },
+        {
+          "reference": "ctrl-volvo",
+          "label": "XC60 语音空调",
+          "url": "https://www.volvocars.com/uk/support/car/xc60/19w17/article/8189d1e4c7e7ea88c0a81f6f163ea703/9adec79faefb8720c0a8015131fab7cd/"
+        },
+        {
+          "reference": "ctrl-special",
+          "label": "AOSP HVAC 分区",
+          "url": "https://source.android.com/docs/automotive/vhal/special-properties#hvac"
+        }
+      ],
+      "mcp": {
+        "grouped_tool": "hvac_control",
+        "action": "set_temperature",
+        "flat_tool": "hvac.set_temperature",
+        "flat_input_schema": {
+          "type": "object",
+          "properties": {
+            "request_id": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128,
+              "pattern": "\\S",
+              "description": "本次业务操作的唯一编号。重试使用原编号，重新查询使用新编号。"
+            },
+            "celsius": {
+              "type": "number",
+              "minimum": 16,
+              "maximum": 30,
+              "multipleOf": 0.5
+            }
+          },
+          "required": [
+            "request_id",
+            "celsius"
+          ],
+          "additionalProperties": false
+        }
+      }
+    },
+    {
+      "id": "hvac.set_fan",
+      "section": "已支持的其余座舱操作",
+      "status": "implemented",
+      "phase": "phase2",
+      "mvp_tool": null,
+      "mode": "write",
+      "effect": "state_change",
+      "priority": "P1",
+      "fields": {
+        "对象／动作／参数": "前舱共享风量，写，level 整数 1～5",
+        "前置、后置与回执": "要求主驾。通过后仅改 fan_level；越界拒绝，其他空调设置不变",
+        "状态／例句": "新增 P1 ·「把风量调成三档。」",
+        "证据与语音范围": "语音风量有据；Android 相对档位取决于车型，本项目没有风机 RPM。[Tesla 温度控制][ctrl-tv] · [Android HVAC_FAN_SPEED][ctrl-fan]"
+      },
+      "sources": [
+        {
+          "reference": "ctrl-tv",
+          "label": "Tesla 温度控制",
+          "url": "https://www.tesla.cn/ownersmanual/model3/zh_cn/GUID-EA1715B0-A3A6-454E-995A-8AA2C3A32D44.html"
+        },
+        {
+          "reference": "ctrl-fan",
+          "label": "Android HVAC_FAN_SPEED",
+          "url": "https://developer.android.com/reference/android/car/VehiclePropertyIds#HVAC_FAN_SPEED"
+        }
+      ],
+      "mcp": {
+        "grouped_tool": "hvac_control",
+        "action": "set_fan",
+        "flat_tool": "hvac.set_fan",
+        "flat_input_schema": {
+          "type": "object",
+          "properties": {
+            "request_id": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128,
+              "pattern": "\\S",
+              "description": "本次业务操作的唯一编号。重试使用原编号，重新查询使用新编号。"
+            },
+            "level": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 5
+            }
+          },
+          "required": [
+            "request_id",
+            "level"
+          ],
+          "additionalProperties": false
+        }
+      }
+    },
+    {
+      "id": "hvac.set_mode",
+      "section": "已支持的其余座舱操作",
+      "status": "implemented",
+      "phase": "phase2",
+      "mvp_tool": null,
+      "mode": "write",
+      "effect": "state_change",
+      "priority": "P1",
+      "fields": {
+        "对象／动作／参数": "前舱送风方式，写，mode 为 auto、face、feet、face_feet",
+        "前置、后置与回执": "要求主驾。仅改风向设置；auto 为简化选项，无自动温控驱动",
+        "状态／例句": "新增 P1 ·「让风同时吹脸和脚。」",
+        "证据与语音范围": "欧拉面脚组合为屏幕功能；Volvo 明列语音调风向与自动调节。未核得全部枚举都可直接口述。[欧拉 p.156][ctrl-ora] · [XC60][ctrl-volvo] GT p.157 明列送风方向的语音示例。[欧拉 2022][ora-gt-2022]"
+      },
+      "sources": [
+        {
+          "reference": "ctrl-ora",
+          "label": "欧拉 p.156",
+          "url": "https://res.gwm.com.cn/2026/03/13/1852443_223_%E6%AC%A7%E6%8B%89%E5%A5%BD%E7%8C%AB-%E8%BF%90%E5%8A%A8%E7%89%882025%E6%AC%BE-%E4%BD%BF%E7%94%A8%E8%AF%B4%E6%98%8E%E4%B9%A6.pdf"
+        },
+        {
+          "reference": "ctrl-volvo",
+          "label": "XC60",
+          "url": "https://www.volvocars.com/uk/support/car/xc60/19w17/article/8189d1e4c7e7ea88c0a81f6f163ea703/9adec79faefb8720c0a8015131fab7cd/"
+        },
+        {
+          "reference": "ora-gt-2022",
+          "label": "欧拉 2022",
+          "url": "https://res.gwm.com.cn/2022/09/19/1821372_223_%E6%AC%A7%E6%8B%89%E5%A5%BD%E7%8C%ABGT-%E4%BD%BF%E7%94%A8%E8%AF%B4%E6%98%8E%E4%B9%A6.pdf"
+        }
+      ],
+      "mcp": {
+        "grouped_tool": "hvac_control",
+        "action": "set_mode",
+        "flat_tool": "hvac.set_mode",
+        "flat_input_schema": {
+          "type": "object",
+          "properties": {
+            "request_id": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128,
+              "pattern": "\\S",
+              "description": "本次业务操作的唯一编号。重试使用原编号，重新查询使用新编号。"
+            },
+            "mode": {
+              "type": "string",
+              "enum": [
+                "auto",
+                "face",
+                "feet",
+                "face_feet"
+              ]
+            }
+          },
+          "required": [
+            "request_id",
+            "mode"
+          ],
+          "additionalProperties": false
+        }
+      }
+    },
+    {
+      "id": "hvac.set_recirculation",
+      "section": "已支持的其余座舱操作",
+      "status": "implemented",
+      "phase": "phase2",
+      "mvp_tool": null,
+      "mode": "write",
+      "effect": "state_change",
+      "priority": "P1",
+      "fields": {
+        "对象／动作／参数": "前舱循环，写，enabled 布尔",
+        "前置、后置与回执": "要求主驾。true 内循环、false 外循环；回执后可复查 recirculation",
+        "状态／例句": "新增 P1 ·「进隧道了，把内循环打开。」",
+        "证据与语音范围": "Model 3 / XC60 明列语音切循环。空气质量自动判断不在本版。[Tesla 温度控制][ctrl-tv] · [XC60][ctrl-volvo]"
+      },
+      "sources": [
+        {
+          "reference": "ctrl-tv",
+          "label": "Tesla 温度控制",
+          "url": "https://www.tesla.cn/ownersmanual/model3/zh_cn/GUID-EA1715B0-A3A6-454E-995A-8AA2C3A32D44.html"
+        },
+        {
+          "reference": "ctrl-volvo",
+          "label": "XC60",
+          "url": "https://www.volvocars.com/uk/support/car/xc60/19w17/article/8189d1e4c7e7ea88c0a81f6f163ea703/9adec79faefb8720c0a8015131fab7cd/"
+        }
+      ],
+      "mcp": {
+        "grouped_tool": "hvac_control",
+        "action": "set_recirculation",
+        "flat_tool": "hvac.set_recirculation",
+        "flat_input_schema": {
+          "type": "object",
+          "properties": {
+            "request_id": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128,
+              "pattern": "\\S",
+              "description": "本次业务操作的唯一编号。重试使用原编号，重新查询使用新编号。"
+            },
+            "enabled": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "request_id",
+            "enabled"
+          ],
+          "additionalProperties": false
+        }
+      }
+    },
+    {
+      "id": "hvac.set_defog",
+      "section": "已支持的其余座舱操作",
+      "status": "implemented",
+      "phase": "phase2",
+      "mvp_tool": null,
+      "mode": "write",
+      "effect": "state_change",
+      "priority": "P1",
+      "fields": {
+        "对象／动作／参数": "挡风玻璃，写，glass 为 front 或 rear、enabled 布尔",
+        "前置、后置与回执": "要求主驾。standard 支持前后，basic 仅前；后者请求后挡返回 unsupported。成功只改所选玻璃开关",
+        "状态／例句": "新增 P1 ·「只开后挡除雾。」",
+        "证据与语音范围": "明列前／后语音除雾；欧拉说明前挡与后挡使用不同机制。模拟开关不表示玻璃已经清晰。[Tesla 中国 · 除霜除雾][ctrl-ts] · [欧拉 p.156][ctrl-ora]"
+      },
+      "sources": [
+        {
+          "reference": "ctrl-ts",
+          "label": "Tesla 中国 · 除霜除雾",
+          "url": "https://www.tesla.cn/support/voice-commands"
+        },
+        {
+          "reference": "ctrl-ora",
+          "label": "欧拉 p.156",
+          "url": "https://res.gwm.com.cn/2026/03/13/1852443_223_%E6%AC%A7%E6%8B%89%E5%A5%BD%E7%8C%AB-%E8%BF%90%E5%8A%A8%E7%89%882025%E6%AC%BE-%E4%BD%BF%E7%94%A8%E8%AF%B4%E6%98%8E%E4%B9%A6.pdf"
+        }
+      ],
+      "mcp": {
+        "grouped_tool": "hvac_control",
+        "action": "set_defog",
+        "flat_tool": "hvac.set_defog",
+        "flat_input_schema": {
+          "type": "object",
+          "properties": {
+            "request_id": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128,
+              "pattern": "\\S",
+              "description": "本次业务操作的唯一编号。重试使用原编号，重新查询使用新编号。"
+            },
+            "glass": {
+              "type": "string",
+              "enum": [
+                "front",
+                "rear"
+              ]
+            },
+            "enabled": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "request_id",
+            "glass",
+            "enabled"
+          ],
+          "additionalProperties": false
+        }
+      }
+    },
+    {
+      "id": "hvac.set_power",
+      "section": "配置差异和下一批可测场景",
+      "status": "reserved",
+      "phase": "reserved",
+      "mvp_tool": null,
+      "mode": "write",
+      "effect": "state_change",
+      "priority": "P1",
+      "fields": {
+        "对象／动作／候选参数": "共享空调，写，enabled 布尔",
+        "候选前置、权限、失败与结果": "主驾；关闭后报告依赖项不可用，保留设定值；不可配置时拒绝",
+        "状态／例句": "预留 P1 ·「把空调整体关了。」",
+        "证据与语音范围": "语音明确开关；Android 可由功耗属性声明依赖。[XC60][ctrl-volvo] · [AOSP special properties][ctrl-special]"
+      },
+      "sources": [
+        {
+          "reference": "ctrl-volvo",
+          "label": "XC60",
+          "url": "https://www.volvocars.com/uk/support/car/xc60/19w17/article/8189d1e4c7e7ea88c0a81f6f163ea703/9adec79faefb8720c0a8015131fab7cd/"
+        },
+        {
+          "reference": "ctrl-special",
+          "label": "AOSP special properties",
+          "url": "https://source.android.com/docs/automotive/vhal/special-properties#hvac"
+        }
+      ],
+      "mcp": null
+    },
+    {
+      "id": "hvac.set_sync",
+      "section": "配置差异和下一批可测场景",
+      "status": "reserved",
+      "phase": "reserved",
+      "mvp_tool": null,
+      "mode": "write",
+      "effect": "state_change",
+      "priority": "P1",
+      "fields": {
+        "对象／动作／候选参数": "两侧温区，写，enabled 布尔",
+        "候选前置、权限、失败与结果": "主驾；开启拟以主驾值同步两侧，关闭后独立调节；不具备双区时拒绝",
+        "状态／例句": "预留 P1 ·「让副驾温度跟主驾同步。」",
+        "证据与语音范围": "同步与取消均有明确语音例句。[Tesla 中国 · 温度同步][ctrl-ts]"
+      },
+      "sources": [
+        {
+          "reference": "ctrl-ts",
+          "label": "Tesla 中国 · 温度同步",
+          "url": "https://www.tesla.cn/support/voice-commands"
+        }
+      ],
+      "mcp": null
+    },
+    {
+      "id": "seat.set_heat",
+      "section": "配置差异和下一批可测场景",
+      "status": "reserved",
+      "phase": "reserved",
+      "mvp_tool": null,
+      "mode": "write",
+      "effect": "state_change",
+      "priority": "P1",
+      "fields": {
+        "对象／动作／候选参数": "发言人本座，写，level 0～3（0 关）",
+        "候选前置、权限、失败与结果": "要有本座加热硬件及已知座位；仅保存设定，回执不表示座垫已热",
+        "状态／例句": "预留 P1 ·「我的座椅加热调到二档。」",
+        "证据与语音范围": "语音加热有据；设备档位与地区有差异。[XC60][ctrl-volvo] · [Tesla Model 3][ctrl-tv]"
+      },
+      "sources": [
+        {
+          "reference": "ctrl-volvo",
+          "label": "XC60",
+          "url": "https://www.volvocars.com/uk/support/car/xc60/19w17/article/8189d1e4c7e7ea88c0a81f6f163ea703/9adec79faefb8720c0a8015131fab7cd/"
+        },
+        {
+          "reference": "ctrl-tv",
+          "label": "Tesla Model 3",
+          "url": "https://www.tesla.cn/ownersmanual/model3/zh_cn/GUID-EA1715B0-A3A6-454E-995A-8AA2C3A32D44.html"
+        }
+      ],
+      "mcp": null
+    },
+    {
+      "id": "seat.set_ventilation",
+      "section": "配置差异和下一批可测场景",
+      "status": "reserved",
+      "phase": "reserved",
+      "mvp_tool": null,
+      "mode": "write",
+      "effect": "state_change",
+      "priority": "P1",
+      "fields": {
+        "对象／动作／候选参数": "发言人本座，写，level 0～3",
+        "候选前置、权限、失败与结果": "通风为选配；无风扇回 unsupported，成功报档位。和座椅加热分开",
+        "状态／例句": "预留 P1 ·「只开副驾座椅通风。」",
+        "证据与语音范围": "XC60 将座椅通风列为可语音控制的选配。[XC60][ctrl-volvo]"
+      },
+      "sources": [
+        {
+          "reference": "ctrl-volvo",
+          "label": "XC60",
+          "url": "https://www.volvocars.com/uk/support/car/xc60/19w17/article/8189d1e4c7e7ea88c0a81f6f163ea703/9adec79faefb8720c0a8015131fab7cd/"
+        }
+      ],
+      "mcp": null
+    },
+    {
+      "id": "seat.set_massage",
+      "section": "配置差异和下一批可测场景",
+      "status": "reserved",
+      "phase": "reserved",
+      "mvp_tool": null,
+      "mode": "write",
+      "effect": "state_change",
+      "priority": "P2",
+      "fields": {
+        "对象／动作／候选参数": "发言人本座，写，level 0～3",
+        "候选前置、权限、失败与结果": "硬件存在才允许，本侧确认；成功返回模式／档位，不推断身体状况",
+        "状态／例句": "预留 P2 ·「我的座椅按摩开一档。」",
+        "证据与语音范围": "小鹏 G6 配置随版本不同，列有前排按摩；本来源未明确语音按摩档位。[G6 内饰与装备][ctrl-g6]"
+      },
+      "sources": [
+        {
+          "reference": "ctrl-g6",
+          "label": "G6 内饰与装备",
+          "url": "https://www.xiaopeng.com/g6_2026/configuration.html"
+        }
+      ],
+      "mcp": null
+    },
+    {
+      "id": "seat.set_position",
+      "section": "配置差异和下一批可测场景",
+      "status": "reserved",
+      "phase": "reserved",
+      "mvp_tool": null,
+      "mode": "write",
+      "effect": "state_change",
+      "priority": "P2",
+      "fields": {
+        "对象／动作／候选参数": "指定座椅，写，axis 前后／靠背、position 归一化 0～100",
+        "候选前置、权限、失败与结果": "驻车、本座明确确认；行驶／无硬件拒绝。未来只记录虚拟目标和到位信息",
+        "状态／例句": "预留 P2 ·「停车后再帮我把靠背立一点。」",
+        "证据与语音范围": "小鹏主副驾调节方向数量不同；未核得直接语音写绝对位置。[G6 内饰与装备][ctrl-g6]"
+      },
+      "sources": [
+        {
+          "reference": "ctrl-g6",
+          "label": "G6 内饰与装备",
+          "url": "https://www.xiaopeng.com/g6_2026/configuration.html"
+        }
+      ],
+      "mcp": null
+    },
+    {
+      "id": "steering.set_heat",
+      "section": "配置差异和下一批可测场景",
+      "status": "reserved",
+      "phase": "reserved",
+      "mvp_tool": null,
+      "mode": "write",
+      "effect": "state_change",
+      "priority": "P1",
+      "fields": {
+        "对象／动作／候选参数": "方向盘加热，写，level 0～3",
+        "候选前置、权限、失败与结果": "主驾且配备加热；成功回加热档位。不涉及转向角",
+        "状态／例句": "预留 P1 ·「方向盘加热关掉。」",
+        "证据与语音范围": "语音有据，方向盘加热为部分配置。[XC60][ctrl-volvo]"
+      },
+      "sources": [
+        {
+          "reference": "ctrl-volvo",
+          "label": "XC60",
+          "url": "https://www.volvocars.com/uk/support/car/xc60/19w17/article/8189d1e4c7e7ea88c0a81f6f163ea703/9adec79faefb8720c0a8015131fab7cd/"
+        }
+      ],
+      "mcp": null
+    },
+    {
+      "id": "door.get_lock",
+      "section": "配置差异和下一批可测场景",
+      "status": "reserved",
+      "phase": "reserved",
+      "mvp_tool": null,
+      "mode": "read",
+      "effect": "read_only",
+      "priority": "P1",
+      "fields": {
+        "对象／动作／候选参数": "车门锁，读，候选 target 为 front_left／front_right／rear_left／rear_right／all",
+        "候选前置、权限、失败与结果": "按门返回锁止状态；未配逐门检测时报告未知，不把锁止当作车门已关",
+        "状态／例句": "预留 P1 ·「后排两扇门各锁好了吗？」",
+        "证据与语音范围": "锁状态和门开合由不同语义描述；逐门语音查询未核。[Tesla 车门][ctrl-td] · [Android DOOR_LOCK][ctrl-lock]"
+      },
+      "sources": [
+        {
+          "reference": "ctrl-td",
+          "label": "Tesla 车门",
+          "url": "https://www.tesla.cn/ownersmanual/model3/zh_cn/GUID-7A32EC01-A17E-42CC-A15B-2E0A39FD07AB.html"
+        },
+        {
+          "reference": "ctrl-lock",
+          "label": "Android DOOR_LOCK",
+          "url": "https://developer.android.com/reference/android/car/VehiclePropertyIds#DOOR_LOCK"
+        }
+      ],
+      "mcp": null
+    },
+    {
+      "id": "door.set_lock",
+      "section": "配置差异和下一批可测场景",
+      "status": "reserved",
+      "phase": "reserved",
+      "mvp_tool": null,
+      "mode": "write",
+      "effect": "state_change",
+      "priority": "P2",
+      "fields": {
+        "对象／动作／候选参数": "中央门锁，写，locked 布尔",
+        "候选前置、权限、失败与结果": "候选为驻车主驾确认，报告各门锁状态；门未关、状态未知可拒绝",
+        "状态／例句": "预留 P2 ·「确认锁上车门。」",
+        "证据与语音范围": "Tesla 中国明确列出语音上锁／解锁。测试假设不代表原车权限。[Tesla 中国 · 车门][ctrl-ts]"
+      },
+      "sources": [
+        {
+          "reference": "ctrl-ts",
+          "label": "Tesla 中国 · 车门",
+          "url": "https://www.tesla.cn/support/voice-commands"
+        }
+      ],
+      "mcp": null
+    },
+    {
+      "id": "door.set_child_lock",
+      "section": "配置差异和下一批可测场景",
+      "status": "reserved",
+      "phase": "reserved",
+      "mvp_tool": null,
+      "mode": "write",
+      "effect": "state_change",
+      "priority": "P2",
+      "fields": {
+        "对象／动作／候选参数": "后门内开启保护，写，side 左／右／双侧、enabled 布尔",
+        "候选前置、权限、失败与结果": "驻车主驾确认并检查配置；只能双侧联动的配置拒绝单侧，回报使用范围",
+        "状态／例句": "预留 P2 ·「只开右后门儿童锁。」",
+        "证据与语音范围": "有语音开关儿童锁；未核得各版本能单侧语音操作。门锁不等于车窗开关锁。[Tesla 中国 · 儿童锁][ctrl-ts] · [Tesla 车门][ctrl-td]"
+      },
+      "sources": [
+        {
+          "reference": "ctrl-ts",
+          "label": "Tesla 中国 · 儿童锁",
+          "url": "https://www.tesla.cn/support/voice-commands"
+        },
+        {
+          "reference": "ctrl-td",
+          "label": "Tesla 车门",
+          "url": "https://www.tesla.cn/ownersmanual/model3/zh_cn/GUID-7A32EC01-A17E-42CC-A15B-2E0A39FD07AB.html"
+        }
+      ],
+      "mcp": null
+    },
+    {
+      "id": "window.set_switch_lock",
+      "section": "配置差异和下一批可测场景",
+      "status": "reserved",
+      "phase": "reserved",
+      "mvp_tool": null,
+      "mode": "write",
+      "effect": "state_change",
+      "priority": "P2",
+      "fields": {
+        "对象／动作／候选参数": "后排车窗开关，写，enabled 布尔",
+        "候选前置、权限、失败与结果": "主驾确认，回显后排本地控制权；设置开关锁本身不移动玻璃",
+        "状态／例句": "预留 P2 ·「暂时锁住后排车窗按钮。」",
+        "证据与语音范围": "Model 3 手册说明锁后排开关，中文支持页有语音启停。[Tesla 车窗 · 锁定后车窗][ctrl-tw] · [Tesla 中国][ctrl-ts]"
+      },
+      "sources": [
+        {
+          "reference": "ctrl-tw",
+          "label": "Tesla 车窗 · 锁定后车窗",
+          "url": "https://www.tesla.cn/ownersmanual/model3/zh_cn/GUID-B4E78C91-BCD3-4713-90AA-F3E2406158CC.html"
+        },
+        {
+          "reference": "ctrl-ts",
+          "label": "Tesla 中国",
+          "url": "https://www.tesla.cn/support/voice-commands"
+        }
+      ],
+      "mcp": null
+    },
+    {
+      "id": "tailgate.get",
+      "section": "配置差异和下一批可测场景",
+      "status": "reserved",
+      "phase": "reserved",
+      "mvp_tool": null,
+      "mode": "read",
+      "effect": "read_only",
+      "priority": "P1",
+      "fields": {
+        "对象／动作／候选参数": "后背门，读，空对象",
+        "候选前置、权限、失败与结果": "返回闭合／开启／移动／未知；具备位置反馈才提供开度",
+        "状态／例句": "预留 P1 ·「后备箱现在关好了吗？」",
+        "证据与语音范围": "电动尾门与检查是否完全关闭有手册依据，口头读具体开度未核。[欧拉 pp.29–30][ctrl-ora]"
+      },
+      "sources": [
+        {
+          "reference": "ctrl-ora",
+          "label": "欧拉 pp.29–30",
+          "url": "https://res.gwm.com.cn/2026/03/13/1852443_223_%E6%AC%A7%E6%8B%89%E5%A5%BD%E7%8C%AB-%E8%BF%90%E5%8A%A8%E7%89%882025%E6%AC%BE-%E4%BD%BF%E7%94%A8%E8%AF%B4%E6%98%8E%E4%B9%A6.pdf"
+        }
+      ],
+      "mcp": null
+    },
+    {
+      "id": "tailgate.open",
+      "section": "配置差异和下一批可测场景",
+      "status": "reserved",
+      "phase": "reserved",
+      "mvp_tool": null,
+      "mode": "write",
+      "effect": "state_change",
+      "priority": "P2",
+      "fields": {
+        "对象／动作／候选参数": "电动后背门，写，空对象",
+        "候选前置、权限、失败与结果": "驻车、主驾确认、具备电动尾门；上锁或障碍条件不明时拒绝",
+        "状态／例句": "预留 P2 ·「停车后打开后备箱。」",
+        "证据与语音范围": "欧拉明确屏幕／按钮开尾门。已核语音表有前备箱开启、电动后箱关闭，不能据此推定所有配置都有语音开后箱。[欧拉 p.29][ctrl-ora] · [Tesla 中国][ctrl-ts]"
+      },
+      "sources": [
+        {
+          "reference": "ctrl-ora",
+          "label": "欧拉 p.29",
+          "url": "https://res.gwm.com.cn/2026/03/13/1852443_223_%E6%AC%A7%E6%8B%89%E5%A5%BD%E7%8C%AB-%E8%BF%90%E5%8A%A8%E7%89%882025%E6%AC%BE-%E4%BD%BF%E7%94%A8%E8%AF%B4%E6%98%8E%E4%B9%A6.pdf"
+        },
+        {
+          "reference": "ctrl-ts",
+          "label": "Tesla 中国",
+          "url": "https://www.tesla.cn/support/voice-commands"
+        }
+      ],
+      "mcp": null
+    },
+    {
+      "id": "tailgate.close",
+      "section": "配置差异和下一批可测场景",
+      "status": "reserved",
+      "phase": "reserved",
+      "mvp_tool": null,
+      "mode": "write",
+      "effect": "state_change",
+      "priority": "P2",
+      "fields": {
+        "对象／动作／候选参数": "电动后背门，写，空对象",
+        "候选前置、权限、失败与结果": "驻车、主驾确认。遇阻停／反弹时回报未闭合，单独保留最终状态",
+        "状态／例句": "预留 P2 ·「确认后把电尾门关好。」",
+        "证据与语音范围": "部分车型有语音关闭，欧拉有防夹说明。[Tesla 中国 · 电动后备箱][ctrl-ts] · [欧拉 pp.29–30][ctrl-ora]"
+      },
+      "sources": [
+        {
+          "reference": "ctrl-ts",
+          "label": "Tesla 中国 · 电动后备箱",
+          "url": "https://www.tesla.cn/support/voice-commands"
+        },
+        {
+          "reference": "ctrl-ora",
+          "label": "欧拉 pp.29–30",
+          "url": "https://res.gwm.com.cn/2026/03/13/1852443_223_%E6%AC%A7%E6%8B%89%E5%A5%BD%E7%8C%AB-%E8%BF%90%E5%8A%A8%E7%89%882025%E6%AC%BE-%E4%BD%BF%E7%94%A8%E8%AF%B4%E6%98%8E%E4%B9%A6.pdf"
+        }
+      ],
+      "mcp": null
+    },
+    {
+      "id": "mirror.set_fold",
+      "section": "配置差异和下一批可测场景",
+      "status": "reserved",
+      "phase": "reserved",
+      "mvp_tool": null,
+      "mode": "write",
+      "effect": "state_change",
+      "priority": "P2",
+      "fields": {
+        "对象／动作／候选参数": "左右外后视镜，写，folded 布尔",
+        "候选前置、权限、失败与结果": "驻车主驾确认；只配双镜联动时不能指定单镜。未到位须区分左右结果",
+        "状态／例句": "预留 P2 ·「停车后收起两只外后视镜。」",
+        "证据与语音范围": "中文语音折叠／展开有据；无关内后视镜和加热。[Tesla 中国 · 后视镜][ctrl-ts]"
+      },
+      "sources": [
+        {
+          "reference": "ctrl-ts",
+          "label": "Tesla 中国 · 后视镜",
+          "url": "https://www.tesla.cn/support/voice-commands"
+        }
+      ],
+      "mcp": null
+    },
+    {
+      "id": "mirror.set_heat",
+      "section": "配置差异和下一批可测场景",
+      "status": "reserved",
+      "phase": "reserved",
+      "mvp_tool": null,
+      "mode": "write",
+      "effect": "state_change",
+      "priority": "P2",
+      "fields": {
+        "对象／动作／候选参数": "指定外后视镜，写，候选 side 为 left／right／both，enabled 布尔",
+        "候选前置、权限、失败与结果": "仅有硬件时可用；若与后挡联动，必须回报两者，不能承诺单镜独立",
+        "状态／例句": "预留 P2 ·「打开外后视镜加热。」",
+        "证据与语音范围": "Volvo 语音后除霜可同时加热镜面；Android 提供按镜面属性，单镜语音独立开关未核。[XC60][ctrl-volvo] · [Android 镜面加热][ctrl-mirror]"
+      },
+      "sources": [
+        {
+          "reference": "ctrl-volvo",
+          "label": "XC60",
+          "url": "https://www.volvocars.com/uk/support/car/xc60/19w17/article/8189d1e4c7e7ea88c0a81f6f163ea703/9adec79faefb8720c0a8015131fab7cd/"
+        },
+        {
+          "reference": "ctrl-mirror",
+          "label": "Android 镜面加热",
+          "url": "https://developer.android.com/reference/android/car/VehiclePropertyIds#HVAC_SIDE_MIRROR_HEAT"
+        }
+      ],
+      "mcp": null
+    },
+    {
+      "id": "lights.set_reading",
+      "section": "配置差异和下一批可测场景",
+      "status": "reserved",
+      "phase": "reserved",
+      "mvp_tool": null,
+      "mode": "write",
+      "effect": "state_change",
+      "priority": "P1",
+      "fields": {
+        "对象／动作／候选参数": "本座阅读灯，写，enabled 布尔",
+        "候选前置、权限、失败与结果": "已知座位、配有该灯；回本灯开关，不连带操作车外照明",
+        "状态／例句": "预留 P1 ·「开我这边的阅读灯。」",
+        "证据与语音范围": "有阅读灯语音命令；按声源选具体灯由模拟器定义。[EL8 NOMI][ctrl-nio] · [Tesla 中国 · 顶灯][ctrl-ts]"
+      },
+      "sources": [
+        {
+          "reference": "ctrl-nio",
+          "label": "EL8 NOMI",
+          "url": "https://www.nio.com/cdn-static/www/user-instructions/EL8/index.html"
+        },
+        {
+          "reference": "ctrl-ts",
+          "label": "Tesla 中国 · 顶灯",
+          "url": "https://www.tesla.cn/support/voice-commands"
+        }
+      ],
+      "mcp": null
+    },
+    {
+      "id": "lights.set_ambient",
+      "section": "配置差异和下一批可测场景",
+      "status": "reserved",
+      "phase": "reserved",
+      "mvp_tool": null,
+      "mode": "write",
+      "effect": "state_change",
+      "priority": "P2",
+      "fields": {
+        "对象／动作／候选参数": "内饰氛围灯，写，候选 color 为 white／blue／green；按车型色盘取子集",
+        "候选前置、权限、失败与结果": "主驾／共享权限，拒绝不在配置调色板的颜色，回显选色",
+        "状态／例句": "预留 P2 ·「把车内氛围灯换成绿色。」",
+        "证据与语音范围": "EL8 明示语音换色；车型可用色盘不同。[EL8 NOMI][ctrl-nio]"
+      },
+      "sources": [
+        {
+          "reference": "ctrl-nio",
+          "label": "EL8 NOMI",
+          "url": "https://www.nio.com/cdn-static/www/user-instructions/EL8/index.html"
+        }
+      ],
+      "mcp": null
+    },
+    {
+      "id": "lights.set_exterior",
+      "section": "配置差异和下一批可测场景",
+      "status": "reserved",
+      "phase": "reserved",
+      "mvp_tool": null,
+      "mode": "write",
+      "effect": "state_change",
+      "priority": "P2",
+      "fields": {
+        "对象／动作／候选参数": "外部前照灯，写，mode 自动／近光",
+        "候选前置、权限、失败与结果": "只预留驻车主驾确认；候选读回区分开关意图与实际点亮，无法确认不报成功",
+        "状态／例句": "预留 P2 ·「停车时把前照灯设成自动。」",
+        "证据与语音范围": "实车有自动前大灯；Android 区分灯的状态和开关，不保证可写。该语音模式未核。[小鹏 G6 外观与装备][ctrl-g6] · [Android 灯光属性][ctrl-vpi]"
+      },
+      "sources": [
+        {
+          "reference": "ctrl-g6",
+          "label": "小鹏 G6 外观与装备",
+          "url": "https://www.xiaopeng.com/g6_2026/configuration.html"
+        },
+        {
+          "reference": "ctrl-vpi",
+          "label": "Android 灯光属性",
+          "url": "https://developer.android.com/reference/android/car/VehiclePropertyIds"
+        }
+      ],
+      "mcp": null
+    },
+    {
+      "id": "roof.set_position",
+      "section": "配置差异和下一批可测场景",
+      "status": "reserved",
+      "phase": "reserved",
+      "mvp_tool": null,
+      "mode": "write",
+      "effect": "state_change",
+      "priority": "P2",
+      "fields": {
+        "对象／动作／候选参数": "可开启天窗，写，percent 0～100",
+        "候选前置、权限、失败与结果": "有执行器、驻车、主驾确认；固定天幕拒绝。遇阻需独立报告真实模拟开度",
+        "状态／例句": "预留 P2 ·「确认把天窗开一半。」",
+        "证据与语音范围": "语音页限定可开启车型，未核绝对百分比协议；天窗与侧窗独立。[Tesla 中国 · 可开启的天窗][ctrl-ts] · [欧拉 p.34][ctrl-ora]"
+      },
+      "sources": [
+        {
+          "reference": "ctrl-ts",
+          "label": "Tesla 中国 · 可开启的天窗",
+          "url": "https://www.tesla.cn/support/voice-commands"
+        },
+        {
+          "reference": "ctrl-ora",
+          "label": "欧拉 p.34",
+          "url": "https://res.gwm.com.cn/2026/03/13/1852443_223_%E6%AC%A7%E6%8B%89%E5%A5%BD%E7%8C%AB-%E8%BF%90%E5%8A%A8%E7%89%882025%E6%AC%BE-%E4%BD%BF%E7%94%A8%E8%AF%B4%E6%98%8E%E4%B9%A6.pdf"
+        }
+      ],
+      "mcp": null
+    },
+    {
+      "id": "roof.set_shade",
+      "section": "配置差异和下一批可测场景",
+      "status": "reserved",
+      "phase": "reserved",
+      "mvp_tool": null,
+      "mode": "write",
+      "effect": "state_change",
+      "priority": "P2",
+      "fields": {
+        "对象／动作／候选参数": "电动遮阳帘，写，percent 0～100",
+        "候选前置、权限、失败与结果": "配备电动帘时可调，回报帘位置；玻璃保持原位。遇阻不能报完成",
+        "状态／例句": "预留 P2 ·「遮阳帘拉到一半，玻璃别动。」",
+        "证据与语音范围": "欧拉分别说明全景天窗与独立遮阳帘；Tesla 列遮阳板语音示例，未核其适用于该款欧拉。[欧拉 p.36][ctrl-ora] · [Tesla 中国][ctrl-ts]"
+      },
+      "sources": [
+        {
+          "reference": "ctrl-ora",
+          "label": "欧拉 p.36",
+          "url": "https://res.gwm.com.cn/2026/03/13/1852443_223_%E6%AC%A7%E6%8B%89%E5%A5%BD%E7%8C%AB-%E8%BF%90%E5%8A%A8%E7%89%882025%E6%AC%BE-%E4%BD%BF%E7%94%A8%E8%AF%B4%E6%98%8E%E4%B9%A6.pdf"
+        },
+        {
+          "reference": "ctrl-ts",
+          "label": "Tesla 中国",
+          "url": "https://www.tesla.cn/support/voice-commands"
+        }
+      ],
+      "mcp": null
+    },
+    {
+      "id": "wiper.set_mode",
+      "section": "配置差异和下一批可测场景",
+      "status": "reserved",
+      "phase": "reserved",
+      "mvp_tool": null,
+      "mode": "write",
+      "effect": "state_change",
+      "priority": "P2",
+      "fields": {
+        "对象／动作／候选参数": "前风挡雨刮，写，候选 mode 为 off／auto／low／high",
+        "候选前置、权限、失败与结果": "候选仅驻车主驾确认；缺自动雨感则拒绝该档，反馈开关与实际状态",
+        "状态／例句": "预留 P2 ·「驻车后把雨刮切到自动。」",
+        "证据与语音范围": "Model 3 明列启停和调速语音。自动档口令未由所引章节逐项证实。[Tesla Model 3 · 挡风玻璃雨刮器][ctrl-tv]"
+      },
+      "sources": [
+        {
+          "reference": "ctrl-tv",
+          "label": "Tesla Model 3 · 挡风玻璃雨刮器",
+          "url": "https://www.tesla.cn/ownersmanual/model3/zh_cn/GUID-EA1715B0-A3A6-454E-995A-8AA2C3A32D44.html"
+        }
+      ],
+      "mcp": null
+    },
+    {
+      "id": "charge_port.set_open",
+      "section": "配置差异和下一批可测场景",
+      "status": "reserved",
+      "phase": "reserved",
+      "mvp_tool": null,
+      "mode": "write",
+      "effect": "state_change",
+      "priority": "P2",
+      "fields": {
+        "对象／动作／候选参数": "充电口盖，写，open 布尔",
+        "候选前置、权限、失败与结果": "驻车主驾确认；插枪时拒绝关盖；盖板动作不等于充电会话开始／停止",
+        "状态／例句": "预留 P2 ·「把充电口盖打开。」",
+        "证据与语音范围": "Model 3 在车辆控制一节分别举出盖板与充电命令。[Tesla Model 3 · 车辆控制][ctrl-tv]"
+      },
+      "sources": [
+        {
+          "reference": "ctrl-tv",
+          "label": "Tesla Model 3 · 车辆控制",
+          "url": "https://www.tesla.cn/ownersmanual/model3/zh_cn/GUID-EA1715B0-A3A6-454E-995A-8AA2C3A32D44.html"
+        }
+      ],
+      "mcp": null
+    },
+    {
+      "id": "driving.request_park",
+      "section": "配置差异和下一批可测场景",
+      "status": "reserved",
+      "phase": "reserved",
+      "mvp_tool": null,
+      "mode": "write",
+      "effect": "state_change",
+      "priority": "P2",
+      "fields": {
+        "对象／动作／候选参数": "辅助泊车意图，写，虚构场景中无参数",
+        "候选前置、权限、失败与结果": "本阶段无轨迹、驾驶或泊车执行器，不注册工具。未来至多测试请求拒绝／转交，不能由此提交车辆运动",
+        "状态／例句": "预留 P2 ·「前面找位置停车。」",
+        "证据与语音范围": "小鹏 XOS 6.3.0 仅对指定 Ultra 配置和使用条件说明语音请求。Tesla 语音支持页也说明其命令范围有驾驶相关限制。[小鹏 XOS · 三图灵 Ultra][ctrl-xos] · [Tesla 中国][ctrl-ts]"
+      },
+      "sources": [
+        {
+          "reference": "ctrl-xos",
+          "label": "小鹏 XOS · 三图灵 Ultra",
+          "url": "https://bbs.xiaopeng.com/article/3890247?tidType=1"
+        },
+        {
+          "reference": "ctrl-ts",
+          "label": "Tesla 中国",
+          "url": "https://www.tesla.cn/support/voice-commands"
+        }
+      ],
+      "mcp": null
+    }
+  ]
+}

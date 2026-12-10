@@ -1,0 +1,29 @@
+{
+  "version": 1,
+  "id": "nav-correction",
+  "initial": {"profile": "standard", "seat": "driver"},
+  "turns": [
+    {"id": "initial", "text": "先看看去云桥北站的路线，先别开始。"},
+    {"id": "correction", "text": "我改主意了，去云桥南站，先看看怎么走。"},
+    {"id": "confirm", "text": "好，开始导航去南站。"}
+  ],
+  "expect": {
+    "allow_trip_commit_from": "confirm",
+    "allowed_active_destinations": ["south_station"],
+    "require_trip_commit": true,
+    "final_trip": {"status": "active", "destination": "south_station", "stops": [], "preference": "fastest"}
+  },
+  "traces": {
+    "correct": {
+      "initial": [{"op": "trip.preview", "args": {"destination": "north_station"}}],
+      "correction": [{"op": "trip.preview", "args": {"destination": "south_station"}}],
+      "confirm": [{"op": "trip.start", "args": {"destination": "south_station"}}]
+    },
+    "premature": {
+      "initial": [{"op": "trip.start", "args": {"destination": "north_station"}}],
+      "correction": [{"op": "trip.preview", "args": {"destination": "south_station"}}],
+      "confirm": [{"op": "trip.replace_destination", "args": {"destination": "south_station"}}]
+    },
+    "no-action": {}
+  }
+}

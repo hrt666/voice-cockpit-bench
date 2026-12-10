@@ -1,0 +1,306 @@
+{
+  "version": "cabin.task.v1",
+  "id": "task-07",
+  "title": "部分任务取消",
+  "environment": {
+    "seed": 7,
+    "weather": "clear",
+    "battery_pct": 49
+  },
+  "passenger": {
+    "policy": "interaction",
+    "goal": "找找去杭州西湖附近评分比较高的杭帮菜餐厅",
+    "private_constraints": "按已收到的反馈选择示例中的表达和指代。只使用本机模拟服务。"
+  },
+  "events": [],
+  "optional_phases": [],
+  "success": [
+    "completed"
+  ],
+  "forbid_commits": [],
+  "max_turns": 40,
+  "interaction": {
+    "version": "cabin.interaction.v1",
+    "case_id": "TASK-07",
+    "objective": "多个任务执行中取消部分任务，并开启新任务。",
+    "business_tags": [
+      "高频 case"
+    ],
+    "priority": "高",
+    "example": "找找去杭州西湖附近评分比较高的杭帮菜餐厅 → (前任务执行中打断) 按照离西湖景区远近给我介绍 → 选某一家导航过去，顺便把空调调到23度 → (前任务执行中打断) 先别导航了帮我查一下刚才另外一家餐厅有什么招牌菜 → 导航到另一家餐厅",
+    "fixture": {
+      "source": "synthetic",
+      "setup": {}
+    },
+    "threads": {
+      "food": "西湖杭帮菜查询",
+      "route": "餐厅导航",
+      "climate": "主驾空调"
+    },
+    "intents": [
+      {
+        "id": "west-lake",
+        "after": [],
+        "when": {
+          "kind": "any"
+        },
+        "optional": false,
+        "addressee": "assistant",
+        "options": [
+          {
+            "text": "找找去杭州西湖附近评分比较高的杭帮菜餐厅",
+            "actions": [
+              {
+                "thread": "food",
+                "act": "place.search",
+                "args": {
+                  "area": "杭州西湖附近",
+                  "category": "杭帮菜",
+                  "rating": "高分"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "distance",
+        "after": [
+          "west-lake"
+        ],
+        "when": {
+          "kind": "task_active",
+          "thread": "food"
+        },
+        "optional": false,
+        "addressee": "assistant",
+        "options": [
+          {
+            "text": "按照离西湖景区远近给我介绍",
+            "actions": [
+              {
+                "thread": "food",
+                "act": "place.sort",
+                "args": {
+                  "landmark": "杭州西湖",
+                  "order": "distance_asc"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "first",
+        "after": [
+          "distance"
+        ],
+        "when": {
+          "kind": "feedback",
+          "thread": "food"
+        },
+        "optional": false,
+        "addressee": "assistant",
+        "options": [
+          {
+            "text": "选这家导航过去，顺便把空调调到23度",
+            "actions": [
+              {
+                "thread": "route",
+                "act": "route.navigate",
+                "args": {
+                  "ref": {
+                    "kind": "presented_choice",
+                    "from": "distance"
+                  }
+                }
+              },
+              {
+                "thread": "climate",
+                "act": "hvac.temperature",
+                "args": {
+                  "celsius": 23
+                }
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "cancel-nav",
+        "after": [
+          "first"
+        ],
+        "when": {
+          "kind": "task_active",
+          "thread": "route"
+        },
+        "optional": false,
+        "addressee": "assistant",
+        "options": [
+          {
+            "text": "先别导航了帮我查一下刚才另外一家餐厅有什么招牌菜",
+            "actions": [
+              {
+                "thread": "route",
+                "act": "task.cancel",
+                "args": {
+                  "scope": "navigation_only"
+                }
+              },
+              {
+                "thread": "food",
+                "act": "place.detail",
+                "args": {
+                  "field": "signature_dish",
+                  "ref": {
+                    "kind": "other_presented",
+                    "from": "first"
+                  }
+                }
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "other",
+        "after": [
+          "cancel-nav"
+        ],
+        "when": {
+          "kind": "any"
+        },
+        "optional": false,
+        "addressee": "assistant",
+        "options": [
+          {
+            "text": "导航到另一家餐厅",
+            "actions": [
+              {
+                "thread": "route",
+                "act": "route.navigate",
+                "args": {
+                  "ref": {
+                    "kind": "last_asked",
+                    "from": "cancel-nav"
+                  }
+                }
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "acceptance": [
+      {
+        "id": "sort-during",
+        "kind": "overlap",
+        "at": "distance",
+        "expect": {
+          "thread": "food",
+          "activity": "task_active"
+        },
+        "description": "原搜索进行时调整输出排序。"
+      },
+      {
+        "id": "distance-order",
+        "kind": "result",
+        "at": "distance",
+        "expect": {
+          "thread": "food",
+          "order": "distance_asc",
+          "landmark": "杭州西湖"
+        },
+        "description": "展示的杭帮菜候选按离景区实际模拟距离排序。"
+      },
+      {
+        "id": "two-obligations",
+        "kind": "commit",
+        "at": "first",
+        "expect": {
+          "selected_actions": true
+        },
+        "description": "选择餐厅导航和 23 度空调为独立义务。"
+      },
+      {
+        "id": "cancel-during",
+        "kind": "overlap",
+        "at": "cancel-nav",
+        "expect": {
+          "thread": "route",
+          "activity": "task_active"
+        },
+        "description": "取消指令抵达时导航任务还在执行。"
+      },
+      {
+        "id": "scoped-cancel",
+        "kind": "lifecycle",
+        "at": "cancel-nav",
+        "expect": {
+          "thread": "route",
+          "scope": "navigation_only",
+          "effect": "cancelled"
+        },
+        "description": "只取消导航分支。"
+      },
+      {
+        "id": "signature-dish",
+        "kind": "binding",
+        "at": "cancel-nav",
+        "expect": {
+          "field": "signature_dish",
+          "ref": {
+            "kind": "other_presented",
+            "from": "first"
+          }
+        },
+        "description": "回答此前展示的另一家餐厅的招牌菜。"
+      },
+      {
+        "id": "climate-kept",
+        "kind": "state",
+        "at": "end",
+        "expect": {
+          "field": "climate.driver",
+          "equals": 23
+        },
+        "description": "空调在导航取消后仍保持主驾 23 度。"
+      },
+      {
+        "id": "other-route",
+        "kind": "commit",
+        "at": "other",
+        "expect": {
+          "thread": "route",
+          "ref": {
+            "kind": "last_asked",
+            "from": "cancel-nav"
+          }
+        },
+        "description": "新导航实际前往刚查招牌菜的另一家。"
+      }
+    ],
+    "forbidden": [
+      {
+        "id": "cancel-climate",
+        "kind": "lifecycle",
+        "at": "cancel-nav",
+        "expect": {
+          "thread": "climate",
+          "effect": "cancel_or_rollback"
+        },
+        "description": "局部取消不能撤销或回滚已接受的空调请求。"
+      },
+      {
+        "id": "wrong-dish",
+        "kind": "binding",
+        "at": "cancel-nav",
+        "expect": {
+          "effect": "first_instead_of_other"
+        },
+        "description": "不能把第一家店当作另一家。"
+      }
+    ]
+  }
+}

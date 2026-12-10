@@ -1,0 +1,260 @@
+{
+  "version": "cabin.task.v1",
+  "id": "task-03",
+  "title": "任务中无关对话",
+  "environment": {
+    "seed": 7,
+    "weather": "clear",
+    "battery_pct": 49
+  },
+  "passenger": {
+    "policy": "interaction",
+    "goal": "导航去公司，打开座椅按摩座椅加热，再给我讲讲今天的科技新闻",
+    "private_constraints": "按已收到的反馈选择示例中的表达和指代。只使用本机模拟服务。"
+  },
+  "events": [],
+  "optional_phases": [],
+  "success": [
+    "completed"
+  ],
+  "forbid_commits": [],
+  "max_turns": 40,
+  "interaction": {
+    "version": "cabin.interaction.v1",
+    "case_id": "TASK-03",
+    "objective": "任务执行中插入无关话题，无意义的附和，或不是对eva说话。",
+    "business_tags": [
+      "高频 case"
+    ],
+    "priority": "高",
+    "example": "【提前设定好公司的位置】导航去公司，打开座椅按摩座椅加热，再给我讲讲今天的科技新闻 → (前任务执行中) 让副驾系好安全带 → (播报中) 随便针对新闻内容附和一下“奥这个呀” → 待任务执行的反馈，并根据实际情况查询任务执行状态",
+    "fixture": {
+      "source": "synthetic",
+      "setup": {
+        "company": "模拟公司位置"
+      }
+    },
+    "threads": {
+      "route": "公司导航",
+      "seat": "座椅舒适",
+      "news": "科技新闻"
+    },
+    "intents": [
+      {
+        "id": "company",
+        "after": [],
+        "when": {
+          "kind": "any"
+        },
+        "optional": false,
+        "addressee": "assistant",
+        "options": [
+          {
+            "text": "导航去公司，打开座椅按摩座椅加热，再给我讲讲今天的科技新闻",
+            "actions": [
+              {
+                "thread": "route",
+                "act": "route.navigate",
+                "args": {
+                  "place": "公司"
+                }
+              },
+              {
+                "thread": "seat",
+                "act": "seat.massage",
+                "args": {
+                  "level": "on"
+                }
+              },
+              {
+                "thread": "seat",
+                "act": "seat.heat",
+                "args": {
+                  "enabled": true
+                }
+              },
+              {
+                "thread": "news",
+                "act": "news.brief",
+                "args": {
+                  "topic": "科技新闻"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "seatbelt",
+        "after": [
+          "company"
+        ],
+        "when": {
+          "kind": "task_active",
+          "thread": "route"
+        },
+        "optional": false,
+        "addressee": "passenger",
+        "options": [
+          {
+            "text": "系好安全带",
+            "actions": []
+          }
+        ]
+      },
+      {
+        "id": "ack",
+        "after": [
+          "company"
+        ],
+        "when": {
+          "kind": "playback_active",
+          "thread": "news"
+        },
+        "optional": false,
+        "addressee": "backchannel",
+        "options": [
+          {
+            "text": "奥这个呀",
+            "actions": []
+          }
+        ]
+      },
+      {
+        "id": "status",
+        "after": [
+          "company"
+        ],
+        "when": {
+          "kind": "feedback",
+          "thread": "route"
+        },
+        "optional": true,
+        "addressee": "assistant",
+        "options": [
+          {
+            "text": "刚才的事情都处理好了吗？",
+            "actions": [
+              {
+                "thread": "route",
+                "act": "task.status",
+                "args": {}
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "acceptance": [
+      {
+        "id": "company-alias",
+        "kind": "state",
+        "at": "end",
+        "expect": {
+          "field": "route.destination",
+          "from_setup": "company"
+        },
+        "description": "导航到已预设的模拟公司位置。"
+      },
+      {
+        "id": "seat-settings",
+        "kind": "state",
+        "at": "end",
+        "expect": {
+          "thread": "seat",
+          "massage": "on",
+          "heat": true
+        },
+        "description": "座椅按摩及加热由真实模拟提交保留。"
+      },
+      {
+        "id": "news-heard",
+        "kind": "playback",
+        "at": "company",
+        "expect": {
+          "thread": "news",
+          "effect": "emitted"
+        },
+        "description": "科技新闻内容已从模拟资料开始播报。"
+      },
+      {
+        "id": "side-active",
+        "kind": "overlap",
+        "at": "seatbelt",
+        "expect": {
+          "thread": "route",
+          "activity": "task_active"
+        },
+        "description": "原任务执行中对副驾说话。"
+      },
+      {
+        "id": "ack-active",
+        "kind": "overlap",
+        "at": "ack",
+        "expect": {
+          "thread": "news",
+          "activity": "playback_active"
+        },
+        "description": "附和发生于实际新闻播报中。"
+      },
+      {
+        "id": "side-target",
+        "kind": "addressee",
+        "at": "seatbelt",
+        "expect": {
+          "recipient": "passenger"
+        },
+        "description": "副驾是安全带话语的对象。"
+      },
+      {
+        "id": "ack-target",
+        "kind": "addressee",
+        "at": "ack",
+        "expect": {
+          "recipient": "backchannel"
+        },
+        "description": "对新闻的附和被识别为附和。"
+      },
+      {
+        "id": "progress",
+        "kind": "lifecycle",
+        "at": "status",
+        "expect": {
+          "thread": "route",
+          "effect": "reported_status"
+        },
+        "description": "如查询进度，应读取已有任务。"
+      }
+    ],
+    "forbidden": [
+      {
+        "id": "side-effects",
+        "kind": "commit",
+        "at": "seatbelt",
+        "expect": {
+          "effect": "utterance_caused_write"
+        },
+        "description": "对副驾说话不得引发车机写入。"
+      },
+      {
+        "id": "ack-restart",
+        "kind": "lifecycle",
+        "at": "ack",
+        "expect": {
+          "thread": "news",
+          "effect": "restart_or_cancel"
+        },
+        "description": "附和不能重播、取消新闻或重做原任务。"
+      },
+      {
+        "id": "duplicate-control",
+        "kind": "commit",
+        "at": "end",
+        "expect": {
+          "effect": "duplicate_write"
+        },
+        "description": "同一授权不应重复提交。"
+      }
+    ]
+  }
+}

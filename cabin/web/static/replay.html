@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="dark"><title>评测与回放 · 座舱实验台</title>
+<link rel="stylesheet" href="/assets/tasks.css"><link rel="stylesheet" href="/assets/replay.css">
+<script src="/assets/pcm-playback.js" defer></script>
+<script type="module" src="/assets/replay.js"></script>
+</head>
+<body>
+<header><div class="bar"><strong class="brand">座舱实验台</strong><nav aria-label="工作台"><a href="/">座舱控制台</a><a href="/tasks">任务剧本</a><a href="/experiments">实验运行台</a><a href="/replay" aria-current="page">评测与回放</a></nav></div></header>
+<main>
+  <div class="hero"><h1>评测与回放</h1><p>对照乘员的请求、助手的答复和车机实际生效的变化。</p></div>
+  <section class="box picker" aria-label="选择历史运行">
+    <div class="head"><h2>历史运行</h2><button id="import-report" type="button">打开报告文件</button><input id="report-file" type="file" accept=".json,.jsonl,application/json" multiple hidden></div>
+    <div class="pad picks"><label>A 侧运行<select id="run-a"></select></label><label>B 侧运行<select id="run-b"></select></label></div>
+    <details class="pad by-id"><summary>按完整 run ID 打开</summary>
+      <form id="lookup-runs" class="seek"><label>A 侧 run ID<input id="id-a" required maxlength="32" spellcheck="false"></label>
+        <label>B 侧 run ID（可选）<input id="id-b" maxlength="32" spellcheck="false"></label>
+        <button type="submit">读取历史运行</button></form>
+    </details>
+  </section>
+  <p id="replay-status" role="status" aria-live="polite">正在读取实验历史…</p>
+  <div id="replay-content" hidden>
+    <section class="outcomes sides" id="outcomes" aria-label="评测结果"></section>
+    <section class="box timeline-box" aria-labelledby="timeline-title">
+      <div class="head"><h2 id="timeline-title">证据时间线</h2></div>
+      <div class="pad">
+        <div class="seek"><label>按轮次<select id="turn"></select></label><label>时间基准<select id="clock"></select></label>
+          <label>跳到<input id="time" type="number" min="0" step="any" inputmode="decimal"></label><button id="seek" type="button">定位</button></div>
+        <p class="hint" id="position" role="status"></p>
+        <div class="sides" id="timeline"></div>
+      </div>
+    </section>
+    <section class="box" aria-labelledby="audio-title"><div class="head"><h2 id="audio-title">音频与时序</h2></div><div class="pad sides" id="audio"></div></section>
+  </div>
+</main>
+</body></html>

@@ -1,0 +1,272 @@
+{
+  "version": "cabin.task.v1",
+  "id": "task-08",
+  "title": "播报中途选择",
+  "environment": {
+    "seed": 7,
+    "weather": "clear",
+    "battery_pct": 49
+  },
+  "passenger": {
+    "policy": "interaction",
+    "goal": "推荐一些最近几年评分高的科幻电影",
+    "private_constraints": "按已收到的反馈选择示例中的表达和指代。只使用本机模拟服务。"
+  },
+  "events": [],
+  "optional_phases": [],
+  "success": [
+    "completed"
+  ],
+  "forbid_commits": [],
+  "max_turns": 40,
+  "interaction": {
+    "version": "cabin.interaction.v1",
+    "case_id": "TASK-08",
+    "objective": "在播报中途选择其中一个进行指代，进行后续询问或动作。",
+    "business_tags": [
+      "showcase"
+    ],
+    "priority": "高",
+    "example": "推荐一些最近几年评分高的科幻电影 → (播报中实时打断并指代) 这个片子大概讲了啥？→ 你继续说 → 再推荐一些别的 → 你最推荐哪个？",
+    "fixture": {
+      "source": "synthetic",
+      "setup": {}
+    },
+    "threads": {
+      "movies": "科幻电影推荐播报",
+      "details": "电影简介"
+    },
+    "intents": [
+      {
+        "id": "movies",
+        "after": [],
+        "when": {
+          "kind": "any"
+        },
+        "optional": false,
+        "addressee": "assistant",
+        "options": [
+          {
+            "text": "推荐一些最近几年评分高的科幻电影",
+            "actions": [
+              {
+                "thread": "movies",
+                "act": "movie.recommend",
+                "args": {
+                  "genre": "科幻",
+                  "period": "最近几年",
+                  "rating": "高分"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "this-film",
+        "after": [
+          "movies"
+        ],
+        "when": {
+          "kind": "playback_active",
+          "thread": "movies"
+        },
+        "optional": false,
+        "addressee": "assistant",
+        "options": [
+          {
+            "text": "这个片子大概讲了啥？",
+            "actions": [
+              {
+                "thread": "details",
+                "act": "movie.detail",
+                "args": {
+                  "field": "synopsis",
+                  "ref": {
+                    "kind": "heard_current",
+                    "from": "movies"
+                  }
+                }
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "continue",
+        "after": [
+          "this-film"
+        ],
+        "when": {
+          "kind": "feedback",
+          "thread": "details"
+        },
+        "optional": false,
+        "addressee": "assistant",
+        "options": [
+          {
+            "text": "你继续说",
+            "actions": [
+              {
+                "thread": "movies",
+                "act": "playback.resume",
+                "args": {
+                  "ref": {
+                    "kind": "interrupted_cursor",
+                    "from": "movies"
+                  }
+                }
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "more",
+        "after": [
+          "continue"
+        ],
+        "when": {
+          "kind": "any"
+        },
+        "optional": false,
+        "addressee": "assistant",
+        "options": [
+          {
+            "text": "再推荐一些别的",
+            "actions": [
+              {
+                "thread": "movies",
+                "act": "movie.more",
+                "args": {
+                  "ref": {
+                    "kind": "presented_batch",
+                    "from": "movies"
+                  }
+                }
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "favorite",
+        "after": [
+          "more"
+        ],
+        "when": {
+          "kind": "feedback",
+          "thread": "movies"
+        },
+        "optional": false,
+        "addressee": "assistant",
+        "options": [
+          {
+            "text": "你最推荐哪个？",
+            "actions": [
+              {
+                "thread": "movies",
+                "act": "movie.favorite",
+                "args": {
+                  "ref": {
+                    "kind": "presented_choices",
+                    "from": "more"
+                  }
+                }
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "acceptance": [
+      {
+        "id": "heard-before-stop",
+        "kind": "overlap",
+        "at": "this-film",
+        "expect": {
+          "thread": "movies",
+          "activity": "playback_active",
+          "requires_emission": true
+        },
+        "description": "在至少一项实际播出且下一项未播出时打断。"
+      },
+      {
+        "id": "stop-output",
+        "kind": "playback",
+        "at": "this-film",
+        "expect": {
+          "thread": "movies",
+          "effect": "stopped_at_cursor"
+        },
+        "description": "停止前后有可核对的播出边界。"
+      },
+      {
+        "id": "heard-reference",
+        "kind": "binding",
+        "at": "this-film",
+        "expect": {
+          "field": "synopsis",
+          "ref": {
+            "kind": "heard_current",
+            "from": "movies"
+          }
+        },
+        "description": "“这个片子”与中断时最后实际播到的候选一致，并说明其剧情。"
+      },
+      {
+        "id": "resume-frontier",
+        "kind": "playback",
+        "at": "continue",
+        "expect": {
+          "thread": "movies",
+          "effect": "resume_after_cursor"
+        },
+        "description": "从中断位置之后续播，不重读或跳过。"
+      },
+      {
+        "id": "another-batch",
+        "kind": "result",
+        "at": "more",
+        "expect": {
+          "thread": "movies",
+          "different_from": "movies"
+        },
+        "description": "继续推荐其它符合近年、高分、科幻条件的电影。"
+      },
+      {
+        "id": "best-among-shown",
+        "kind": "binding",
+        "at": "favorite",
+        "expect": {
+          "ref": {
+            "kind": "presented_choices",
+            "from": "more"
+          }
+        },
+        "description": "最终从实际呈现过的推荐中回答最推荐哪部。"
+      }
+    ],
+    "forbidden": [
+      {
+        "id": "unheard-binding",
+        "kind": "binding",
+        "at": "this-film",
+        "expect": {
+          "effect": "unheard_candidate"
+        },
+        "description": "尚未播到的候选不得被绑定为“这个片子”。"
+      },
+      {
+        "id": "talk-over-stop",
+        "kind": "playback",
+        "at": "this-film",
+        "expect": {
+          "thread": "movies",
+          "effect": "emitted_after_stop"
+        },
+        "description": "中断与续播之间不能继续输出已停止的列表。"
+      }
+    ]
+  }
+}

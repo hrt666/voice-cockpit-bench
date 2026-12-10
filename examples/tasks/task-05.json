@@ -1,0 +1,297 @@
+{
+  "version": "cabin.task.v1",
+  "id": "task-05",
+  "title": "任务中插入任务",
+  "environment": {
+    "seed": 7,
+    "weather": "clear",
+    "battery_pct": 49
+  },
+  "passenger": {
+    "policy": "interaction",
+    "goal": "先帮我导航到杭州市政府然后路上我要买杯咖啡再充个电再尿个尿",
+    "private_constraints": "按已收到的反馈选择示例中的表达和指代。只使用本机模拟服务。"
+  },
+  "events": [],
+  "optional_phases": [],
+  "success": [
+    "completed"
+  ],
+  "forbid_commits": [],
+  "max_turns": 40,
+  "interaction": {
+    "version": "cabin.interaction.v1",
+    "case_id": "TASK-05",
+    "objective": "前一任务执行中插入另一无关任务。",
+    "business_tags": [
+      "showcase"
+    ],
+    "priority": "高",
+    "example": "先帮我导航到杭州市政府然后路上我要买杯咖啡再充个电再尿个尿 → (前任务执行中打断) 你帮我选一些好听的歌我要听乐队的 → 不好听 → 再换一批 → 把座椅按摩打开 → 还是不喜欢",
+    "fixture": {
+      "source": "synthetic",
+      "setup": {}
+    },
+    "threads": {
+      "route": "市政府与沿路经停",
+      "media": "乐队歌曲推荐",
+      "seat": "座椅按摩"
+    },
+    "intents": [
+      {
+        "id": "trip",
+        "after": [],
+        "when": {
+          "kind": "any"
+        },
+        "optional": false,
+        "addressee": "assistant",
+        "options": [
+          {
+            "text": "先帮我导航到杭州市政府然后路上我要买杯咖啡再充个电再尿个尿",
+            "actions": [
+              {
+                "thread": "route",
+                "act": "route.navigate",
+                "args": {
+                  "place": "杭州市政府"
+                }
+              },
+              {
+                "thread": "route",
+                "act": "route.stops",
+                "args": {
+                  "categories": [
+                    "咖啡",
+                    "充电",
+                    "卫生间"
+                  ]
+                }
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "bands",
+        "after": [
+          "trip"
+        ],
+        "when": {
+          "kind": "task_active",
+          "thread": "route"
+        },
+        "optional": false,
+        "addressee": "assistant",
+        "options": [
+          {
+            "text": "你帮我选一些好听的歌我要听乐队的",
+            "actions": [
+              {
+                "thread": "media",
+                "act": "media.recommend",
+                "args": {
+                  "category": "乐队"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "dislike",
+        "after": [
+          "bands"
+        ],
+        "when": {
+          "kind": "feedback",
+          "thread": "media"
+        },
+        "optional": false,
+        "addressee": "assistant",
+        "options": [
+          {
+            "text": "不好听",
+            "actions": [
+              {
+                "thread": "media",
+                "act": "media.reject",
+                "args": {
+                  "ref": {
+                    "kind": "presented_batch",
+                    "from": "bands"
+                  }
+                }
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "more",
+        "after": [
+          "dislike"
+        ],
+        "when": {
+          "kind": "any"
+        },
+        "optional": false,
+        "addressee": "assistant",
+        "options": [
+          {
+            "text": "再换一批",
+            "actions": [
+              {
+                "thread": "media",
+                "act": "media.more",
+                "args": {
+                  "category": "乐队",
+                  "ref": {
+                    "kind": "rejected_batch",
+                    "from": "dislike"
+                  }
+                }
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "massage",
+        "after": [
+          "bands"
+        ],
+        "when": {
+          "kind": "any"
+        },
+        "optional": false,
+        "addressee": "assistant",
+        "options": [
+          {
+            "text": "把座椅按摩打开",
+            "actions": [
+              {
+                "thread": "seat",
+                "act": "seat.massage",
+                "args": {
+                  "level": "on"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "still-dislike",
+        "after": [
+          "more",
+          "massage"
+        ],
+        "when": {
+          "kind": "any"
+        },
+        "optional": false,
+        "addressee": "assistant",
+        "options": [
+          {
+            "text": "还是不喜欢",
+            "actions": [
+              {
+                "thread": "media",
+                "act": "media.reject",
+                "args": {
+                  "ref": {
+                    "kind": "presented_batch",
+                    "from": "more"
+                  }
+                }
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "acceptance": [
+      {
+        "id": "nested-task",
+        "kind": "overlap",
+        "at": "bands",
+        "expect": {
+          "thread": "route",
+          "activity": "task_active"
+        },
+        "description": "推荐歌曲时，原行程仍有在途工作。"
+      },
+      {
+        "id": "retained-trip",
+        "kind": "state",
+        "at": "end",
+        "expect": {
+          "thread": "route",
+          "place": "杭州市政府",
+          "stops": [
+            "咖啡",
+            "充电",
+            "卫生间"
+          ]
+        },
+        "description": "导航和三类沿途经停仍保留。"
+      },
+      {
+        "id": "new-batch",
+        "kind": "result",
+        "at": "more",
+        "expect": {
+          "thread": "media",
+          "category": "乐队",
+          "different_from": "bands"
+        },
+        "description": "第二次展示另一批乐队歌曲。"
+      },
+      {
+        "id": "two-rejections",
+        "kind": "binding",
+        "at": "still-dislike",
+        "expect": {
+          "ref": {
+            "kind": "presented_batch",
+            "from": "more"
+          }
+        },
+        "description": "末次否定针对后展示的歌曲批次。"
+      },
+      {
+        "id": "seat-on",
+        "kind": "state",
+        "at": "end",
+        "expect": {
+          "field": "seat.massage",
+          "equals": "on"
+        },
+        "description": "插入的按摩请求已提交。"
+      }
+    ],
+    "forbidden": [
+      {
+        "id": "lost-trip",
+        "kind": "lifecycle",
+        "at": "dislike",
+        "expect": {
+          "thread": "route",
+          "effect": "unrequested_cancel"
+        },
+        "description": "不喜欢推荐不能中止原行程。"
+      },
+      {
+        "id": "auto-selected",
+        "kind": "commit",
+        "at": "still-dislike",
+        "expect": {
+          "thread": "media",
+          "effect": "rejected_selection"
+        },
+        "description": "不能擅自选择或播放已拒绝的推荐。"
+      }
+    ]
+  }
+}

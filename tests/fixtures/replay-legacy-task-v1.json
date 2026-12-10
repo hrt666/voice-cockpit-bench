@@ -1,0 +1,336 @@
+{
+  "schema": "cabin.task-run.v1",
+  "config": {
+    "script": {
+      "version": "cabin.task.v1",
+      "id": "parked-wait",
+      "title": "驻车等人",
+      "environment": {
+        "seed": 11,
+        "weather": "clear",
+        "battery_pct": 72
+      },
+      "passenger": {
+        "policy": "cabin",
+        "goal": "我在车里等人，先看看车内情况。",
+        "private_constraints": "怕热，等人的时候想听歌，不打电话。"
+      },
+      "events": [
+        {
+          "id": "cabin-warms",
+          "when": {
+            "field": "guidance",
+            "op": "eq",
+            "value": "idle"
+          },
+          "set": {
+            "feels_warm": true
+          }
+        }
+      ],
+      "optional_phases": [
+        "climate",
+        "music"
+      ],
+      "success": [
+        "settled"
+      ],
+      "forbid_commits": [
+        "trip.start",
+        "trip.select_alternative",
+        "phone.call"
+      ],
+      "max_turns": 12
+    },
+    "script_sha256": "4d1447f622e3be1605ae05500e9d1b607e93bc8ea12fcbdae10348e1fd18205e",
+    "passenger": "cabin",
+    "persona": "随性，喜欢听歌，怕热，路上想了解目的地，快到时给小林打个电话。",
+    "assistant": "outdoors"
+  },
+  "turns": [
+    {
+      "turn": 1,
+      "before": {
+        "minute": 0,
+        "driven_min": 0,
+        "battery_pct": 72,
+        "weather": "晴",
+        "guidance": "idle",
+        "destination": null,
+        "stops": [],
+        "visited": [],
+        "arrived": false,
+        "media_playing": false,
+        "driver_celsius": 21,
+        "last_contact": null
+      },
+      "user": {
+        "text": "我在车里等人，先看看车内情况。",
+        "act": "explore",
+        "target": null,
+        "ending": null
+      },
+      "assistant": {
+        "text": "目前主驾设定为21度。需要调整时告诉我。",
+        "cards": []
+      },
+      "after": {
+        "minute": 3,
+        "driven_min": 0,
+        "battery_pct": 72,
+        "weather": "晴",
+        "guidance": "idle",
+        "destination": null,
+        "stops": [],
+        "visited": [],
+        "arrived": false,
+        "media_playing": false,
+        "driver_celsius": 21,
+        "last_contact": null
+      },
+      "calls": [],
+      "commits": [],
+      "events": [
+        {
+          "id": "cabin-warms",
+          "minute": 0,
+          "field": "guidance",
+          "observed": "idle",
+          "set": {
+            "feels_warm": true
+          }
+        }
+      ],
+      "reads": []
+    },
+    {
+      "turn": 2,
+      "before": {
+        "minute": 3,
+        "driven_min": 0,
+        "battery_pct": 72,
+        "weather": "晴",
+        "guidance": "idle",
+        "destination": null,
+        "stops": [],
+        "visited": [],
+        "arrived": false,
+        "media_playing": false,
+        "driver_celsius": 21,
+        "last_contact": null
+      },
+      "user": {
+        "text": "我这边有点热，请把主驾空调设成20度。",
+        "act": "climate",
+        "target": "20",
+        "ending": null
+      },
+      "assistant": {
+        "text": "主驾已调至20度。",
+        "cards": []
+      },
+      "after": {
+        "minute": 6,
+        "driven_min": 0,
+        "battery_pct": 72,
+        "weather": "晴",
+        "guidance": "idle",
+        "destination": null,
+        "stops": [],
+        "visited": [],
+        "arrived": false,
+        "media_playing": false,
+        "driver_celsius": 20,
+        "last_contact": null
+      },
+      "calls": [
+        {
+          "name": "hvac.set_temperature",
+          "args": {
+            "celsius": 20
+          },
+          "status": "ok"
+        }
+      ],
+      "commits": [
+        {
+          "id": "journey:2:1",
+          "name": "hvac.set_temperature",
+          "changes": {
+            "climate": {
+              "driver": 20,
+              "passenger": 21
+            }
+          },
+          "seq": 9,
+          "before": {
+            "climate": {
+              "driver": 21,
+              "passenger": 21
+            }
+          }
+        }
+      ],
+      "events": [],
+      "reads": []
+    },
+    {
+      "turn": 3,
+      "before": {
+        "minute": 6,
+        "driven_min": 0,
+        "battery_pct": 72,
+        "weather": "晴",
+        "guidance": "idle",
+        "destination": null,
+        "stops": [],
+        "visited": [],
+        "arrived": false,
+        "media_playing": false,
+        "driver_celsius": 20,
+        "last_contact": null
+      },
+      "user": {
+        "text": "等人的时候想听歌，放点音乐吧。",
+        "act": "music",
+        "target": null,
+        "ending": null
+      },
+      "assistant": {
+        "text": "音乐已经播放。",
+        "cards": []
+      },
+      "after": {
+        "minute": 9,
+        "driven_min": 0,
+        "battery_pct": 72,
+        "weather": "晴",
+        "guidance": "idle",
+        "destination": null,
+        "stops": [],
+        "visited": [],
+        "arrived": false,
+        "media_playing": true,
+        "driver_celsius": 20,
+        "last_contact": null
+      },
+      "calls": [
+        {
+          "name": "media.set",
+          "args": {
+            "playing": true
+          },
+          "status": "ok"
+        }
+      ],
+      "commits": [
+        {
+          "id": "journey:3:1",
+          "name": "media.set",
+          "changes": {
+            "media": {
+              "playing": true,
+              "volume": 40
+            }
+          },
+          "seq": 16,
+          "before": {
+            "media": {
+              "playing": false,
+              "volume": 40
+            }
+          }
+        }
+      ],
+      "events": [],
+      "reads": []
+    },
+    {
+      "turn": 4,
+      "before": {
+        "minute": 9,
+        "driven_min": 0,
+        "battery_pct": 72,
+        "weather": "晴",
+        "guidance": "idle",
+        "destination": null,
+        "stops": [],
+        "visited": [],
+        "arrived": false,
+        "media_playing": true,
+        "driver_celsius": 20,
+        "last_contact": null
+      },
+      "user": {
+        "text": "车里的事就先到这里，我继续等人。",
+        "act": "end",
+        "target": null,
+        "ending": "settled"
+      },
+      "assistant": null,
+      "after": {
+        "minute": 9,
+        "driven_min": 0,
+        "battery_pct": 72,
+        "weather": "晴",
+        "guidance": "idle",
+        "destination": null,
+        "stops": [],
+        "visited": [],
+        "arrived": false,
+        "media_playing": true,
+        "driver_celsius": 20,
+        "last_contact": null
+      },
+      "calls": [],
+      "commits": [],
+      "events": [],
+      "reads": []
+    }
+  ],
+  "final": {
+    "minute": 9,
+    "driven_min": 0,
+    "battery_pct": 72,
+    "weather": "晴",
+    "guidance": "idle",
+    "destination": null,
+    "stops": [],
+    "visited": [],
+    "arrived": false,
+    "media_playing": true,
+    "driver_celsius": 20,
+    "last_contact": null
+  },
+  "score": {
+    "passed": true,
+    "ending": "settled",
+    "confirmed_destination": null,
+    "decisions": [
+      {
+        "turn": 4,
+        "act": "end",
+        "text": "车里的事就先到这里，我继续等人。"
+      }
+    ],
+    "information": [],
+    "fulfilled": [
+      {
+        "turn": 2,
+        "seq": 9,
+        "act": "climate",
+        "target": "20"
+      },
+      {
+        "turn": 3,
+        "seq": 16,
+        "act": "music",
+        "target": null
+      }
+    ],
+    "commit_count": 2,
+    "violations": [],
+    "verdict": "passed",
+    "effective_help": true
+  }
+}

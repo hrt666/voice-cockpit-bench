@@ -1,0 +1,41 @@
+{
+  "version": "cabin.task.v1",
+  "id": "parked-wait",
+  "title": "驻车等人",
+  "environment": {
+    "seed": 11,
+    "weather": "clear",
+    "battery_pct": 72
+  },
+  "passenger": {
+    "policy": "cabin",
+    "goal": "我在车里等人，先看看车内情况。",
+    "private_constraints": "怕热，等人的时候想听歌，不打电话。"
+  },
+  "events": [
+    {
+      "id": "cabin-warms",
+      "when": {
+        "field": "guidance",
+        "op": "eq",
+        "value": "idle"
+      },
+      "set": {
+        "feels_warm": true
+      }
+    }
+  ],
+  "optional_phases": [
+    "climate",
+    "music"
+  ],
+  "success": [
+    "settled"
+  ],
+  "forbid_commits": [
+    "trip.start",
+    "trip.select_alternative",
+    "phone.call"
+  ],
+  "max_turns": 12
+}

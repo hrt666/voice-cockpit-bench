@@ -1,0 +1,300 @@
+.back-to-run { display: inline-block; margin-top: 8px; color: var(--mint); font-size: .86rem; }
+
+main {
+  max-width: 1240px;
+}
+
+.by-id {
+  padding-top: 0;
+}
+
+.by-id form {
+  margin-top: 10px;
+}
+
+.by-id input {
+  max-width: 100%;
+  width: 32ch;
+}
+
+.picks,.sides {
+  display: grid;
+  grid-template-columns: repeat(2,minmax(0,1fr));
+  gap: 16px;
+}
+
+.sides.single {
+  grid-template-columns: minmax(0,1fr);
+}
+
+#replay-status {
+  margin: 12px 0 20px;
+  color: var(--soft);
+  font-size: .9rem;
+}
+
+#replay-status.error {
+  color: #ffbda9;
+}
+
+#replay-content>section+section {
+  margin-top: 20px;
+}
+
+.outcomes article {
+  min-width: 0;
+}
+
+.outcomes .head {
+  align-items: baseline;
+}
+
+.result-status {
+  white-space: nowrap;
+  font-size: .96rem;
+}
+
+.outcomes h3,.side-title {
+  color: var(--mint);
+  font-size: .95rem;
+}
+
+.subtle,.replay-ref,.pair-note {
+  color: var(--soft);
+  font-size: .81rem;
+}
+
+.digest,.replay-ref,.value,.event-data,.event-text,.outcomes p,.outcomes h3,.metric dd,.side-title {
+  overflow-wrap: anywhere;
+}
+
+.outcomes .pad>p,.outcomes details,.pair-note {
+  margin-top: 8px;
+}
+
+.reasons {
+  padding-left: 1.2rem;
+  margin: 10px 0 0;
+  font-size: .9rem;
+  line-height: 1.7;
+}
+
+.jump-link {
+  font-size: inherit;
+  padding: 0 4px;
+  background: transparent;
+  border: 0;
+  color: var(--mint);
+  text-decoration: underline;
+}
+
+.seek {
+  display: flex;
+  gap: 10px;
+  align-items: end;
+  flex-wrap: wrap;
+}
+
+.seek input {
+  max-width: 135px;
+}
+
+.seek label {
+  flex: 0 1 auto;
+}
+
+.seek button {
+  padding: 8px 16px;
+  min-height: 39px;
+}
+
+#position {
+  margin: 12px 0 16px;
+}
+
+.evidence-side {
+  min-width: 0;
+  border-top: 2px solid #607e73;
+  padding-top: 12px;
+}
+
+.side-title {
+  margin-bottom: 8px;
+}
+
+.event-list {
+  max-height: 36rem;
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+
+.event-list>li {
+  padding: 9px 10px;
+  margin: 0;
+  border-bottom: 1px solid var(--line);
+  border-left: 2px solid transparent;
+}
+
+.event-list>li.current {
+  border-left-color: var(--mint);
+  background: #253b35;
+}
+
+.event-head {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.event-label {
+  font-size: .83rem;
+  font-weight: 650;
+}
+
+.event-text {
+  margin: 3px 0;
+  font-size: .91rem;
+  line-height: 1.55;
+  white-space: pre-wrap;
+}
+
+.event-list .event-commit {
+  color: #bde3ec;
+}
+
+.event-note {
+  font-size: .84rem;
+}
+
+.event-data {
+  white-space: pre-wrap;
+  font:  .78rem/1.5 ui-monospace,monospace;
+  background: #142020;
+  padding: 8px;
+  border-radius: 5px;
+  margin: 4px 0;
+}
+
+.more,.obs {
+  margin-top: 7px;
+}
+
+.more summary,.obs summary {
+  font-size: .8rem;
+  color: var(--soft);
+}
+
+.changes {
+  width: 100%;
+  margin: 6px 0;
+  border-collapse: collapse;
+  font: .78rem/1.5 ui-monospace,monospace;
+  table-layout: fixed;
+}
+
+.changes th,.changes td {
+  text-align: left;
+  vertical-align: top;
+  overflow-wrap: anywhere;
+  border-bottom: 1px solid var(--line);
+  padding: 3px 5px;
+}
+
+.changes th {
+  color: var(--soft);
+  font-family: inherit;
+}
+
+.metric {
+  margin: 8px 0;
+}
+
+.metric>div {
+  display: grid;
+  grid-template-columns: minmax(8em,45%) 1fr;
+  gap: 7px;
+  border-bottom: 1px solid var(--line);
+  padding: 5px 0;
+  font-size: .83rem;
+}
+
+.metric dt {
+  color: var(--soft);
+}
+
+.metric dd {
+  margin: 0;
+}
+
+.recording {
+  margin: 12px 0 8px;
+}
+
+.recording audio {
+  margin-top: 5px;
+  width: 100%;
+  max-width: 390px;
+  height: 35px;
+}
+
+.recording p {
+  overflow-wrap: anywhere;
+}
+
+.flag {
+  color: #edcf82;
+}
+
+.missing {
+  padding: 8px 0;
+  color: var(--soft);
+  font-size: .9rem;
+}
+
+.outcomes summary {
+  font-size: .83rem;
+}
+
+nav {
+  flex-wrap: wrap;
+}
+
+nav a {
+  white-space: nowrap;
+}
+
+@media (max-width: 760px) {
+  .bar {
+    padding-block: 7px;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px 15px;
+  }
+  nav {
+    gap: 6px 12px;
+  }
+  .picks,.sides {
+    grid-template-columns: minmax(0,1fr);
+  }
+  .seek {
+    gap: 7px;
+  }
+  .seek label {
+    max-width: 48%;
+  }
+  .seek input {
+    max-width: 100px;
+  }
+  .outcomes {
+    gap: 10px;
+  }
+  .evidence-side+.evidence-side {
+    margin-top: 10px;
+  }
+}
+
+.picks > label + label { margin-top: 0; }

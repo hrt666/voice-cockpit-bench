@@ -1,0 +1,18 @@
+{
+  "version": "cabin.user-providers.v1",
+  "providers": {
+    "research-fixture": {
+      "label": "只做功课 · 本地条件夹具",
+      "fixture": [
+        {"when": {"has_cards": true}, "input": {"text": "【{card}】有什么好玩的？能不能住？"}},
+        {"when": {"reply_contains": "过夜"}, "input": {"end": "deferred"}},
+        {"when": {"reply_contains": "民宿"}, "input": {"end": "deferred"}},
+        {"when": {}, "input": {"text": "先推荐一个具体地点吧。"}}
+      ]
+    },
+    "research-command": {
+      "label": "只做功课 · 本地命令示例",
+      "command": ["python3", "research_peer.py"]
+    }
+  }
+}

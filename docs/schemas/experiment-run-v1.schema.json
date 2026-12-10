@@ -1,0 +1,602 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "cabin.experiment-run.v1",
+  "type": "object",
+  "required": [
+    "schema",
+    "run_id",
+    "batch_id",
+    "created_at",
+    "config",
+    "config_sha256",
+    "comparison",
+    "execution",
+    "task",
+    "recording",
+    "timeline",
+    "errors",
+    "commits",
+    "engine_events",
+    "turns",
+    "initial_state",
+    "final_state",
+    "missing_data"
+  ],
+  "properties": {
+    "schema": {
+      "const": "cabin.experiment-run.v1"
+    },
+    "run_id": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{32}$"
+    },
+    "batch_id": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{32}$"
+    },
+    "created_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "config": {
+      "type": "object",
+      "required": [
+        "scenario",
+        "assistant",
+        "user"
+      ],
+      "properties": {
+        "scenario": {
+          "type": "object",
+          "required": [
+            "id",
+            "title",
+            "kind",
+            "script"
+          ],
+          "properties": {
+            "id": {
+              "type": "string"
+            },
+            "title": {
+              "type": "string"
+            },
+            "kind": {
+              "enum": [
+                "task",
+                "audio"
+              ]
+            },
+            "script": {
+              "type": [
+                "object",
+                "null"
+              ]
+            }
+          },
+          "additionalProperties": false
+        },
+        "assistant": {
+          "oneOf": [
+            {
+              "type": "object",
+              "properties": {
+                "mode": {
+                  "const": "text"
+                },
+                "id": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "mode",
+                "id"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "object",
+              "properties": {
+                "version": {
+                  "const": 1
+                },
+                "mode": {
+                  "const": "cascade"
+                },
+                "id": {
+                  "type": "string"
+                },
+                "asr": {
+                  "type": "string"
+                },
+                "llm": {
+                  "type": "string"
+                },
+                "tts": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "version",
+                "mode",
+                "id",
+                "asr",
+                "llm",
+                "tts"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "object",
+              "properties": {
+                "version": {
+                  "const": 1
+                },
+                "mode": {
+                  "const": "native"
+                },
+                "id": {
+                  "type": "string"
+                },
+                "a2a": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "version",
+                "mode",
+                "id",
+                "a2a"
+              ],
+              "additionalProperties": false
+            }
+          ]
+        },
+        "user": {
+          "oneOf": [
+            {
+              "type": "object",
+              "properties": {
+                "mode": {
+                  "const": "dynamic"
+                },
+                "seed": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "spec": {
+                  "type": "object"
+                },
+                "persona": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "mode",
+                "seed"
+              ],
+              "additionalProperties": true
+            },
+            {
+              "type": "object",
+              "properties": {
+                "mode": {
+                  "const": "human"
+                },
+                "spec": {
+                  "type": "object"
+                },
+                "inputs": {
+                  "type": "array",
+                  "items": {
+                    "type": "object"
+                  }
+                }
+              },
+              "required": [
+                "mode",
+                "spec",
+                "inputs"
+              ],
+              "additionalProperties": true
+            },
+            {
+              "type": "object",
+              "properties": {
+                "mode": {
+                  "const": "fixed_wav"
+                },
+                "seat": {
+                  "enum": [
+                    "driver",
+                    "passenger",
+                    "unknown"
+                  ]
+                },
+                "recording_id": {
+                  "type": "string"
+                },
+                "recording": {
+                  "$ref": "#/$defs/inputAudio"
+                }
+              },
+              "required": [
+                "mode",
+                "seat",
+                "recording_id",
+                "recording"
+              ],
+              "additionalProperties": true
+            }
+          ]
+        }
+      },
+      "additionalProperties": false
+    },
+    "config_sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "comparison": {
+      "type": "object",
+      "required": [
+        "kind",
+        "key",
+        "strict_audio"
+      ],
+      "properties": {
+        "kind": {
+          "enum": [
+            "fixed_wav",
+            "dynamic_seed",
+            "human_input"
+          ]
+        },
+        "key": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "strict_audio": {
+          "type": "boolean"
+        }
+      },
+      "additionalProperties": false
+    },
+    "execution": {
+      "type": "object",
+      "required": [
+        "status",
+        "runner",
+        "duration_ms"
+      ],
+      "properties": {
+        "status": {
+          "enum": [
+            "completed",
+            "failed"
+          ]
+        },
+        "runner": {
+          "type": "string"
+        },
+        "duration_ms": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "minimum": 0
+        }
+      },
+      "additionalProperties": false
+    },
+    "task": {
+      "type": "object",
+      "required": [
+        "status",
+        "source",
+        "score"
+      ],
+      "properties": {
+        "status": {
+          "enum": [
+            "passed",
+            "unfulfilled",
+            "review",
+            "unscored"
+          ]
+        },
+        "source": {
+          "type": "string"
+        },
+        "score": {
+          "type": [
+            "object",
+            "null"
+          ]
+        }
+      },
+      "additionalProperties": false
+    },
+    "recording": {
+      "type": "object",
+      "required": [
+        "input",
+        "output"
+      ],
+      "properties": {
+        "input": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/inputAudio"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "output": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/outputAudio"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "additionalProperties": false
+    },
+    "timeline": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "order",
+          "kind",
+          "stage",
+          "turn",
+          "elapsed_ms",
+          "engine_seq",
+          "data"
+        ],
+        "properties": {
+          "order": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "kind": {
+            "type": "string"
+          },
+          "stage": {
+            "type": "string"
+          },
+          "turn": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 1
+          },
+          "elapsed_ms": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "minimum": 0
+          },
+          "engine_seq": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 1
+          },
+          "data": {
+            "type": "object"
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    "errors": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "stage",
+          "code",
+          "message"
+        ],
+        "properties": {
+          "stage": {
+            "type": "string"
+          },
+          "code": {
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    "commits": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "seq",
+          "name",
+          "before",
+          "changes"
+        ],
+        "properties": {
+          "seq": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "name": {
+            "type": "string"
+          },
+          "before": {
+            "type": "object"
+          },
+          "changes": {
+            "type": "object"
+          }
+        }
+      }
+    },
+    "engine_events": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "v",
+          "seq",
+          "kind",
+          "tick",
+          "data"
+        ]
+      }
+    },
+    "turns": {
+      "type": "array",
+      "items": {
+        "type": "object"
+      }
+    },
+    "initial_state": {
+      "type": [
+        "object",
+        "null"
+      ]
+    },
+    "final_state": {
+      "type": [
+        "object",
+        "null"
+      ]
+    },
+    "missing_data": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "field",
+          "reason"
+        ],
+        "properties": {
+          "field": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      }
+    }
+  },
+  "additionalProperties": false,
+  "$defs": {
+    "inputAudio": {
+      "type": "object",
+      "properties": {
+        "encoding": {
+          "const": "pcm_s16le"
+        },
+        "sample_rate_hz": {
+          "const": 16000
+        },
+        "channels": {
+          "const": 1
+        },
+        "samples": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "sha256_pcm": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "id": {
+          "type": "string"
+        },
+        "bytes_wav": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "sha256_wav": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "source": {
+          "enum": [
+            "fixture",
+            "upload"
+          ]
+        },
+        "available": {
+          "type": "boolean"
+        },
+        "reason": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "encoding",
+        "sample_rate_hz",
+        "channels",
+        "samples",
+        "sha256_pcm",
+        "id",
+        "bytes_wav",
+        "sha256_wav",
+        "source"
+      ],
+      "additionalProperties": true
+    },
+    "outputAudio": {
+      "type": "object",
+      "properties": {
+        "encoding": {
+          "const": "pcm_s16le"
+        },
+        "sample_rate_hz": {
+          "const": 16000
+        },
+        "channels": {
+          "const": 1
+        },
+        "samples": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "sha256_pcm": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "source": {
+          "type": "string"
+        },
+        "chunks": {
+          "type": "integer",
+          "minimum": 1
+        }
+      },
+      "required": [
+        "encoding",
+        "sample_rate_hz",
+        "channels",
+        "samples",
+        "sha256_pcm",
+        "source",
+        "chunks"
+      ],
+      "additionalProperties": true
+    }
+  }
+}

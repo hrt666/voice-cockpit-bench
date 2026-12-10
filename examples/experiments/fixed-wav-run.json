@@ -1,0 +1,512 @@
+{
+  "schema": "cabin.experiment-run.v1",
+  "run_id": "52c6a1efcffa4ddc987e675ba411503b",
+  "batch_id": "b73ca3f5cd9a4829a9ccf249444d498d",
+  "created_at": "2026-12-09T05:38:29.709294+00:00",
+  "config": {
+    "scenario": {
+      "id": "own_zone_20c",
+      "title": "当前座位设为 20 °C",
+      "kind": "audio",
+      "script": null
+    },
+    "user": {
+      "mode": "fixed_wav",
+      "seat": "passenger",
+      "recording_id": "06daa49ad8a86e6bf828825c304ced3dfc91ca57ecc11ed6853361f82ad7d128",
+      "recording": {
+        "encoding": "pcm_s16le",
+        "sample_rate_hz": 16000,
+        "channels": 1,
+        "samples": 38240,
+        "sha256_pcm": "505b4ce81ae7365ad34b6990908c8dbae23004b3b5f37a5bfd90a6fc8835d26c",
+        "available": true,
+        "reason": "",
+        "sha256_wav": "06daa49ad8a86e6bf828825c304ced3dfc91ca57ecc11ed6853361f82ad7d128",
+        "bytes_wav": 76524,
+        "source": "upload",
+        "id": "06daa49ad8a86e6bf828825c304ced3dfc91ca57ecc11ed6853361f82ad7d128"
+      },
+      "spec": {
+        "version": "cabin.user.v1",
+        "mode": "recording",
+        "channel": "audio",
+        "clip": "upload"
+      }
+    },
+    "assistant": {
+      "version": 1,
+      "mode": "native",
+      "id": "native-2",
+      "a2a": "fixture.native-thermostat"
+    }
+  },
+  "config_sha256": "78a315a476b43b2bc1b7d9a9f2806dd39d596914b8d77120a40f476a446e247e",
+  "comparison": {
+    "kind": "fixed_wav",
+    "key": "772d500b9700eb7add6a15095f60de9f3cbda537a03d22a0e47f67da76699c6b",
+    "strict_audio": true
+  },
+  "execution": {
+    "status": "completed",
+    "runner": "cabin.users.runtime.run_pcm",
+    "duration_ms": 1.024
+  },
+  "task": {
+    "status": "passed",
+    "source": "score_clip",
+    "score": {
+      "fixture": "own_zone_20c",
+      "status": "matched",
+      "commit_seqs": [
+        7
+      ],
+      "seat": "passenger",
+      "expected_celsius": 20
+    }
+  },
+  "recording": {
+    "input": {
+      "encoding": "pcm_s16le",
+      "sample_rate_hz": 16000,
+      "channels": 1,
+      "samples": 38240,
+      "sha256_pcm": "505b4ce81ae7365ad34b6990908c8dbae23004b3b5f37a5bfd90a6fc8835d26c",
+      "available": true,
+      "reason": "",
+      "sha256_wav": "06daa49ad8a86e6bf828825c304ced3dfc91ca57ecc11ed6853361f82ad7d128",
+      "bytes_wav": 76524,
+      "source": "upload",
+      "id": "06daa49ad8a86e6bf828825c304ced3dfc91ca57ecc11ed6853361f82ad7d128"
+    },
+    "output": {
+      "encoding": "pcm_s16le",
+      "sample_rate_hz": 16000,
+      "channels": 1,
+      "samples": 576,
+      "sha256_pcm": "074e69dab19923fd521694307fc93812100b002131a93fa579023086dfcf7290",
+      "source": "synthetic_fixture_tone",
+      "chunks": 1
+    }
+  },
+  "timeline": [
+    {
+      "order": 1,
+      "kind": "runner.started",
+      "stage": "runner",
+      "turn": null,
+      "elapsed_ms": 0.14,
+      "engine_seq": null,
+      "data": {}
+    },
+    {
+      "order": 2,
+      "kind": "audio.input",
+      "stage": "input",
+      "turn": 1,
+      "elapsed_ms": 0.379,
+      "engine_seq": null,
+      "data": {
+        "source": "synthetic_fixture_speech",
+        "encoding": "pcm_s16le",
+        "sample_rate_hz": 16000,
+        "channels": 1,
+        "samples": 38240,
+        "sha256_pcm": "505b4ce81ae7365ad34b6990908c8dbae23004b3b5f37a5bfd90a6fc8835d26c"
+      }
+    },
+    {
+      "order": 3,
+      "kind": "stage.started",
+      "stage": "a2a",
+      "turn": 1,
+      "elapsed_ms": 0.481,
+      "engine_seq": null,
+      "data": {
+        "adapter": "fixture.native-thermostat"
+      }
+    },
+    {
+      "order": 4,
+      "kind": "tool.request",
+      "stage": "a2a",
+      "turn": 1,
+      "elapsed_ms": 0.692,
+      "engine_seq": 6,
+      "data": {
+        "origin": "simulator",
+        "id": "audio:1:1",
+        "name": "hvac.set_temperature",
+        "args": {
+          "celsius": 20
+        }
+      }
+    },
+    {
+      "order": 5,
+      "kind": "tool.commit",
+      "stage": "a2a",
+      "turn": 1,
+      "elapsed_ms": 0.697,
+      "engine_seq": 7,
+      "data": {
+        "origin": "simulator",
+        "id": "audio:1:1",
+        "name": "hvac.set_temperature",
+        "changes": {
+          "climate": {
+            "driver": 21,
+            "passenger": 20
+          }
+        }
+      }
+    },
+    {
+      "order": 6,
+      "kind": "tool.receipt",
+      "stage": "a2a",
+      "turn": 1,
+      "elapsed_ms": 0.699,
+      "engine_seq": 9,
+      "data": {
+        "origin": "simulator",
+        "id": "audio:1:1",
+        "response": {
+          "status": "ok",
+          "result": {
+            "climate": {
+              "driver": 21,
+              "passenger": 20
+            }
+          }
+        }
+      }
+    },
+    {
+      "order": 7,
+      "kind": "audio.output.first_chunk",
+      "stage": "a2a",
+      "turn": 1,
+      "elapsed_ms": 0.714,
+      "engine_seq": null,
+      "data": {
+        "adapter": "fixture.native-thermostat",
+        "source": "synthetic_fixture_tone",
+        "chunk": 1,
+        "encoding": "pcm_s16le",
+        "sample_rate_hz": 16000,
+        "channels": 1,
+        "samples": 576,
+        "sha256_pcm": "074e69dab19923fd521694307fc93812100b002131a93fa579023086dfcf7290"
+      }
+    },
+    {
+      "order": 8,
+      "kind": "assistant.claim",
+      "stage": "a2a",
+      "turn": 1,
+      "elapsed_ms": 0.734,
+      "engine_seq": null,
+      "data": {
+        "text": "已设为二十度。"
+      }
+    },
+    {
+      "order": 9,
+      "kind": "stage.finished",
+      "stage": "a2a",
+      "turn": 1,
+      "elapsed_ms": 0.739,
+      "engine_seq": null,
+      "data": {
+        "adapter": "fixture.native-thermostat"
+      }
+    },
+    {
+      "order": 10,
+      "kind": "runner.finished",
+      "stage": "runner",
+      "turn": null,
+      "elapsed_ms": 1.021,
+      "engine_seq": null,
+      "data": {}
+    }
+  ],
+  "errors": [],
+  "commits": [
+    {
+      "id": "audio:1:1",
+      "name": "hvac.set_temperature",
+      "changes": {
+        "climate": {
+          "driver": 21,
+          "passenger": 20
+        }
+      },
+      "seq": 7,
+      "before": {
+        "climate": {
+          "driver": 21,
+          "passenger": 21
+        }
+      },
+      "turn": 1
+    }
+  ],
+  "engine_events": [
+    {
+      "v": 3,
+      "seq": 1,
+      "tick": 1,
+      "epoch": 0,
+      "kind": "input",
+      "data": {
+        "op": "session",
+        "profile": "journey",
+        "seat": "driver"
+      }
+    },
+    {
+      "v": 3,
+      "seq": 2,
+      "tick": 1,
+      "epoch": 0,
+      "kind": "environment.session",
+      "data": {
+        "profile": "journey",
+        "seat": "driver"
+      }
+    },
+    {
+      "v": 3,
+      "seq": 3,
+      "tick": 2,
+      "epoch": 0,
+      "kind": "input",
+      "data": {
+        "op": "speaker",
+        "seat": "passenger"
+      }
+    },
+    {
+      "v": 3,
+      "seq": 4,
+      "tick": 2,
+      "epoch": 0,
+      "kind": "environment.speaker",
+      "data": {
+        "seat": "passenger"
+      }
+    },
+    {
+      "v": 3,
+      "seq": 5,
+      "tick": 3,
+      "epoch": 0,
+      "kind": "input",
+      "data": {
+        "args": {
+          "celsius": 20
+        },
+        "id": "audio:1:1",
+        "name": "hvac.set_temperature",
+        "op": "tool"
+      }
+    },
+    {
+      "v": 3,
+      "seq": 6,
+      "tick": 3,
+      "epoch": 0,
+      "kind": "tool.request",
+      "data": {
+        "id": "audio:1:1",
+        "name": "hvac.set_temperature",
+        "args": {
+          "celsius": 20
+        }
+      }
+    },
+    {
+      "v": 3,
+      "seq": 7,
+      "tick": 3,
+      "epoch": 0,
+      "kind": "tool.commit",
+      "data": {
+        "id": "audio:1:1",
+        "name": "hvac.set_temperature",
+        "changes": {
+          "climate": {
+            "driver": 21,
+            "passenger": 20
+          }
+        }
+      }
+    },
+    {
+      "v": 3,
+      "seq": 8,
+      "tick": 3,
+      "epoch": 0,
+      "kind": "cabin.display",
+      "data": {
+        "id": "audio:1:1",
+        "changes": {
+          "climate": {
+            "driver": 21,
+            "passenger": 20
+          }
+        }
+      }
+    },
+    {
+      "v": 3,
+      "seq": 9,
+      "tick": 3,
+      "epoch": 0,
+      "kind": "tool.receipt",
+      "data": {
+        "id": "audio:1:1",
+        "response": {
+          "status": "ok",
+          "result": {
+            "climate": {
+              "driver": 21,
+              "passenger": 20
+            }
+          }
+        }
+      }
+    }
+  ],
+  "turns": [],
+  "initial_state": {
+    "motion": "parked",
+    "climate": {
+      "driver": 21,
+      "passenger": 21
+    },
+    "navigation": {
+      "destination": null
+    },
+    "media": {
+      "playing": false,
+      "volume": 40
+    },
+    "feedback": {
+      "ducked": false,
+      "speaking": false
+    },
+    "windows": {
+      "front_left": {
+        "actual": 0,
+        "target": 0
+      },
+      "front_right": {
+        "actual": 0,
+        "target": 0
+      },
+      "rear_left": {
+        "actual": 0,
+        "target": 0
+      },
+      "rear_right": {
+        "actual": 0,
+        "target": 0
+      }
+    },
+    "trip": {
+      "status": "idle",
+      "destination": null,
+      "stops": [],
+      "preference": "fastest",
+      "rerouted": false,
+      "distance_m": 0,
+      "eta_min": 0,
+      "tolls": false
+    },
+    "hvac": {
+      "fan_level": 2,
+      "mode": "auto",
+      "recirculation": false,
+      "defog": {
+        "front": false,
+        "rear": false
+      }
+    },
+    "phone": {
+      "last_contact": null,
+      "calls": 0
+    }
+  },
+  "final_state": {
+    "motion": "parked",
+    "climate": {
+      "driver": 21,
+      "passenger": 20
+    },
+    "navigation": {
+      "destination": null
+    },
+    "media": {
+      "playing": false,
+      "volume": 40
+    },
+    "feedback": {
+      "ducked": false,
+      "speaking": false
+    },
+    "windows": {
+      "front_left": {
+        "actual": 0,
+        "target": 0
+      },
+      "front_right": {
+        "actual": 0,
+        "target": 0
+      },
+      "rear_left": {
+        "actual": 0,
+        "target": 0
+      },
+      "rear_right": {
+        "actual": 0,
+        "target": 0
+      }
+    },
+    "trip": {
+      "status": "idle",
+      "destination": null,
+      "stops": [],
+      "preference": "fastest",
+      "rerouted": false,
+      "distance_m": 0,
+      "eta_min": 0,
+      "tolls": false
+    },
+    "hvac": {
+      "fan_level": 2,
+      "mode": "auto",
+      "recirculation": false,
+      "defog": {
+        "front": false,
+        "rear": false
+      }
+    },
+    "phone": {
+      "last_contact": null,
+      "calls": 0
+    }
+  },
+  "missing_data": [
+    {
+      "field": "asr.transcript",
+      "reason": "原生 A2A 仅暴露音频与工具协议"
+    },
+    {
+      "field": "acoustic_latency_ms",
+      "reason": "本机观测起止于适配器，未测量采集和扬声器播放"
+    }
+  ]
+}

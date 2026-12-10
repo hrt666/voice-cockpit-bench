@@ -1,0 +1,6 @@
+{
+  "version": 1,
+  "id": "native-peer",
+  "mode": "native",
+  "a2a": "stdio"
+}

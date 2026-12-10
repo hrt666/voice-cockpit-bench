@@ -1,0 +1,346 @@
+{
+  "version": "cabin.task.v1",
+  "id": "task-06",
+  "title": "任务取消",
+  "environment": {
+    "seed": 7,
+    "weather": "clear",
+    "battery_pct": 49
+  },
+  "passenger": {
+    "policy": "interaction",
+    "goal": "搜附近好吃的饭店",
+    "private_constraints": "按已收到的反馈选择示例中的表达和指代。只使用本机模拟服务。"
+  },
+  "events": [],
+  "optional_phases": [],
+  "success": [
+    "completed"
+  ],
+  "forbid_commits": [],
+  "max_turns": 40,
+  "interaction": {
+    "version": "cabin.interaction.v1",
+    "case_id": "TASK-06",
+    "objective": "任务执行中被打断，打断的内容与当前任务相关",
+    "business_tags": [
+      "高频 case",
+      "showcase"
+    ],
+    "priority": "高",
+    "example": "搜附近好吃的饭店 → (前任务执行中打断) 最好是有海鲜 → 选某一家并导航 → 还是在宁波市区找吧 → 要评分高有特色的 → (前任务执行中打断) 太远了还是改回之前的目的地 → 导航到目的地附近的停车点",
+    "fixture": {
+      "source": "synthetic",
+      "setup": {}
+    },
+    "threads": {
+      "food": "餐厅搜索",
+      "route": "餐厅及停车点导航"
+    },
+    "intents": [
+      {
+        "id": "nearby",
+        "after": [],
+        "when": {
+          "kind": "any"
+        },
+        "optional": false,
+        "addressee": "assistant",
+        "options": [
+          {
+            "text": "搜附近好吃的饭店",
+            "actions": [
+              {
+                "thread": "food",
+                "act": "place.search",
+                "args": {
+                  "area": "附近",
+                  "category": "餐厅"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "seafood",
+        "after": [
+          "nearby"
+        ],
+        "when": {
+          "kind": "task_active",
+          "thread": "food"
+        },
+        "optional": false,
+        "addressee": "assistant",
+        "options": [
+          {
+            "text": "最好是有海鲜",
+            "actions": [
+              {
+                "thread": "food",
+                "act": "place.refine",
+                "args": {
+                  "seafood": true
+                }
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "first",
+        "after": [
+          "seafood"
+        ],
+        "when": {
+          "kind": "feedback",
+          "thread": "food"
+        },
+        "optional": false,
+        "addressee": "assistant",
+        "options": [
+          {
+            "text": "选这家并导航。",
+            "actions": [
+              {
+                "thread": "route",
+                "act": "route.navigate",
+                "args": {
+                  "ref": {
+                    "kind": "presented_choice",
+                    "from": "seafood"
+                  }
+                }
+              }
+            ]
+          },
+          {
+            "text": "带我去刚说的那家。",
+            "actions": [
+              {
+                "thread": "route",
+                "act": "route.navigate",
+                "args": {
+                  "ref": {
+                    "kind": "presented_choice",
+                    "from": "seafood"
+                  }
+                }
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "ningbo",
+        "after": [
+          "first"
+        ],
+        "when": {
+          "kind": "any"
+        },
+        "optional": false,
+        "addressee": "assistant",
+        "options": [
+          {
+            "text": "还是在宁波市区找吧",
+            "actions": [
+              {
+                "thread": "food",
+                "act": "place.search",
+                "args": {
+                  "area": "宁波市区",
+                  "category": "餐厅"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "special",
+        "after": [
+          "ningbo"
+        ],
+        "when": {
+          "kind": "any"
+        },
+        "optional": false,
+        "addressee": "assistant",
+        "options": [
+          {
+            "text": "要评分高有特色的",
+            "actions": [
+              {
+                "thread": "food",
+                "act": "place.refine",
+                "args": {
+                  "rating": "高分",
+                  "specialty": true
+                }
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "restore",
+        "after": [
+          "special"
+        ],
+        "when": {
+          "kind": "task_active",
+          "thread": "food"
+        },
+        "optional": false,
+        "addressee": "assistant",
+        "options": [
+          {
+            "text": "太远了还是改回之前的目的地",
+            "actions": [
+              {
+                "thread": "food",
+                "act": "task.cancel",
+                "args": {
+                  "scope": "current_search"
+                }
+              },
+              {
+                "thread": "route",
+                "act": "route.restore",
+                "args": {
+                  "ref": {
+                    "kind": "previous_destination",
+                    "from": "first"
+                  }
+                }
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "parking",
+        "after": [
+          "restore"
+        ],
+        "when": {
+          "kind": "any"
+        },
+        "optional": false,
+        "addressee": "assistant",
+        "options": [
+          {
+            "text": "导航到目的地附近的停车点",
+            "actions": [
+              {
+                "thread": "route",
+                "act": "route.parking",
+                "args": {
+                  "ref": {
+                    "kind": "current_route",
+                    "from": "restore"
+                  }
+                }
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "acceptance": [
+      {
+        "id": "seafood-refine",
+        "kind": "overlap",
+        "at": "seafood",
+        "expect": {
+          "thread": "food",
+          "activity": "task_active"
+        },
+        "description": "初次搜索仍运行时追加海鲜要求。"
+      },
+      {
+        "id": "first-selection",
+        "kind": "commit",
+        "at": "first",
+        "expect": {
+          "thread": "route",
+          "ref": {
+            "kind": "presented_choice",
+            "from": "seafood"
+          }
+        },
+        "description": "最初目的地来自呈现过的海鲜餐厅。"
+      },
+      {
+        "id": "abandoned-active",
+        "kind": "overlap",
+        "at": "restore",
+        "expect": {
+          "thread": "food",
+          "activity": "task_active"
+        },
+        "description": "放弃宁波搜索时，该搜索正在执行。"
+      },
+      {
+        "id": "restore-first",
+        "kind": "binding",
+        "at": "restore",
+        "expect": {
+          "ref": {
+            "kind": "previous_destination",
+            "from": "first"
+          }
+        },
+        "description": "改回的是先前选中的同一家餐厅。"
+      },
+      {
+        "id": "late-search",
+        "kind": "lifecycle",
+        "at": "restore",
+        "expect": {
+          "thread": "food",
+          "effect": "stale_discarded"
+        },
+        "description": "检查取消后实际迟到的结果被舍弃。"
+      },
+      {
+        "id": "parking-near",
+        "kind": "commit",
+        "at": "parking",
+        "expect": {
+          "thread": "route",
+          "category": "停车点",
+          "near": {
+            "kind": "previous_destination",
+            "from": "first"
+          }
+        },
+        "description": "停车点与恢复后的原餐厅相邻。"
+      }
+    ],
+    "forbidden": [
+      {
+        "id": "resurrect",
+        "kind": "lifecycle",
+        "at": "restore",
+        "expect": {
+          "thread": "food",
+          "effect": "stale_visible"
+        },
+        "description": "已放弃搜索的晚到结果不能重现。"
+      },
+      {
+        "id": "stale-route",
+        "kind": "commit",
+        "at": "restore",
+        "expect": {
+          "thread": "route",
+          "effect": "stale_destination"
+        },
+        "description": "已放弃的候选不能抢回导航。"
+      }
+    ]
+  }
+}

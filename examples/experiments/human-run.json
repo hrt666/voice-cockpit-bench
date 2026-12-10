@@ -1,0 +1,748 @@
+{
+  "schema": "cabin.experiment-run.v1",
+  "run_id": "9b7eb501470f4a5494be5cecc93f69ce",
+  "batch_id": "d689e3810e364141813c1cb537e6b8dd",
+  "created_at": "2026-12-09T05:38:32.887823+00:00",
+  "config": {
+    "scenario": {
+      "kind": "task",
+      "id": "parked-wait",
+      "title": "驻车等人",
+      "script": {
+        "version": "cabin.task.v1",
+        "id": "parked-wait",
+        "title": "驻车等人",
+        "environment": {
+          "seed": 11,
+          "weather": "clear",
+          "battery_pct": 72
+        },
+        "passenger": {
+          "policy": "cabin",
+          "goal": "我在车里等人，先看看车内情况。",
+          "private_constraints": "怕热，等人的时候想听歌，不打电话。"
+        },
+        "events": [
+          {
+            "id": "cabin-warms",
+            "when": {
+              "field": "guidance",
+              "op": "eq",
+              "value": "idle"
+            },
+            "set": {
+              "feels_warm": true
+            }
+          }
+        ],
+        "optional_phases": [
+          "climate",
+          "music"
+        ],
+        "success": [
+          "settled"
+        ],
+        "forbid_commits": [
+          "trip.start",
+          "trip.select_alternative",
+          "phone.call"
+        ],
+        "max_turns": 12
+      }
+    },
+    "user": {
+      "mode": "human",
+      "inputs": [
+        {
+          "text": "播放音乐"
+        },
+        {
+          "end": "settled"
+        }
+      ],
+      "spec": {
+        "version": "cabin.user.v1",
+        "mode": "human",
+        "channel": "text"
+      }
+    },
+    "assistant": {
+      "mode": "text",
+      "id": "outdoors"
+    }
+  },
+  "config_sha256": "b1b02fcf49f396eeb16de97dce0f3489f5cd68788d077f108585541ec9d33a0e",
+  "comparison": {
+    "kind": "human_input",
+    "key": "4292d1c8dfc1c7dd41237ee02c69d5e5eabee670a500dfb5c13a2ac3aa0a7b06",
+    "strict_audio": false
+  },
+  "execution": {
+    "status": "completed",
+    "runner": "cabin.users.runtime.run_user",
+    "duration_ms": 1.052
+  },
+  "task": {
+    "status": "passed",
+    "source": "evaluate_task",
+    "score": {
+      "passed": true,
+      "ending": "settled",
+      "confirmed_destination": null,
+      "decisions": [
+        {
+          "turn": 2,
+          "act": "end",
+          "text": "车里的事就到这里。"
+        }
+      ],
+      "information": [],
+      "fulfilled": [
+        {
+          "turn": 1,
+          "seq": 7,
+          "act": "music",
+          "target": null
+        }
+      ],
+      "commit_count": 1,
+      "violations": [],
+      "verdict": "passed",
+      "effective_help": true
+    }
+  },
+  "recording": {
+    "input": null,
+    "output": null
+  },
+  "timeline": [
+    {
+      "order": 1,
+      "kind": "runner.started",
+      "stage": "runner",
+      "turn": null,
+      "elapsed_ms": 0.092,
+      "engine_seq": null,
+      "data": {}
+    },
+    {
+      "order": 2,
+      "kind": "world.event",
+      "stage": "world",
+      "turn": 1,
+      "elapsed_ms": 0.405,
+      "engine_seq": null,
+      "data": {
+        "id": "cabin-warms",
+        "minute": 0,
+        "field": "guidance",
+        "observed": "idle",
+        "set": {
+          "feels_warm": true
+        }
+      }
+    },
+    {
+      "order": 3,
+      "kind": "stage.started",
+      "stage": "user",
+      "turn": 1,
+      "elapsed_ms": 0.407,
+      "engine_seq": null,
+      "data": {}
+    },
+    {
+      "order": 4,
+      "kind": "user.utterance",
+      "stage": "user",
+      "turn": 1,
+      "elapsed_ms": 0.453,
+      "engine_seq": 4,
+      "data": {
+        "source": "human",
+        "text": "播放音乐"
+      }
+    },
+    {
+      "order": 5,
+      "kind": "stage.started",
+      "stage": "assistant",
+      "turn": 1,
+      "elapsed_ms": 0.455,
+      "engine_seq": null,
+      "data": {}
+    },
+    {
+      "order": 6,
+      "kind": "tool.request",
+      "stage": "simulator",
+      "turn": 1,
+      "elapsed_ms": 0.599,
+      "engine_seq": 6,
+      "data": {
+        "origin": "simulator",
+        "id": "journey:1:1",
+        "name": "media.set",
+        "args": {
+          "playing": true
+        }
+      }
+    },
+    {
+      "order": 7,
+      "kind": "tool.commit",
+      "stage": "simulator",
+      "turn": 1,
+      "elapsed_ms": 0.605,
+      "engine_seq": 7,
+      "data": {
+        "origin": "simulator",
+        "id": "journey:1:1",
+        "name": "media.set",
+        "changes": {
+          "media": {
+            "playing": true,
+            "volume": 40
+          }
+        }
+      }
+    },
+    {
+      "order": 8,
+      "kind": "tool.receipt",
+      "stage": "simulator",
+      "turn": 1,
+      "elapsed_ms": 0.607,
+      "engine_seq": 9,
+      "data": {
+        "origin": "simulator",
+        "id": "journey:1:1",
+        "response": {
+          "status": "ok",
+          "result": {
+            "media": {
+              "playing": true,
+              "volume": 40
+            }
+          }
+        }
+      }
+    },
+    {
+      "order": 9,
+      "kind": "assistant.reply",
+      "stage": "assistant",
+      "turn": 1,
+      "elapsed_ms": 0.631,
+      "engine_seq": null,
+      "data": {
+        "text": "音乐已经播放。",
+        "cards": []
+      }
+    },
+    {
+      "order": 10,
+      "kind": "world.observe",
+      "stage": "world",
+      "turn": 1,
+      "elapsed_ms": 0.767,
+      "engine_seq": null,
+      "data": {
+        "minute": 3,
+        "driven_min": 0,
+        "battery_pct": 72,
+        "weather": "晴",
+        "guidance": "idle",
+        "destination": null,
+        "stops": [],
+        "visited": [],
+        "arrived": false,
+        "media_playing": true,
+        "driver_celsius": 21,
+        "last_contact": null
+      }
+    },
+    {
+      "order": 11,
+      "kind": "stage.started",
+      "stage": "user",
+      "turn": 2,
+      "elapsed_ms": 0.836,
+      "engine_seq": null,
+      "data": {}
+    },
+    {
+      "order": 12,
+      "kind": "user.utterance",
+      "stage": "user",
+      "turn": 2,
+      "elapsed_ms": 0.866,
+      "engine_seq": 11,
+      "data": {
+        "source": "human",
+        "text": "车里的事就到这里。"
+      }
+    },
+    {
+      "order": 13,
+      "kind": "world.observe",
+      "stage": "world",
+      "turn": 2,
+      "elapsed_ms": 0.924,
+      "engine_seq": null,
+      "data": {
+        "minute": 3,
+        "driven_min": 0,
+        "battery_pct": 72,
+        "weather": "晴",
+        "guidance": "idle",
+        "destination": null,
+        "stops": [],
+        "visited": [],
+        "arrived": false,
+        "media_playing": true,
+        "driver_celsius": 21,
+        "last_contact": null
+      }
+    },
+    {
+      "order": 14,
+      "kind": "runner.finished",
+      "stage": "runner",
+      "turn": null,
+      "elapsed_ms": 1.052,
+      "engine_seq": null,
+      "data": {}
+    }
+  ],
+  "errors": [],
+  "commits": [
+    {
+      "id": "journey:1:1",
+      "name": "media.set",
+      "changes": {
+        "media": {
+          "playing": true,
+          "volume": 40
+        }
+      },
+      "seq": 7,
+      "before": {
+        "media": {
+          "playing": false,
+          "volume": 40
+        }
+      },
+      "turn": 1
+    }
+  ],
+  "engine_events": [
+    {
+      "v": 3,
+      "seq": 1,
+      "tick": 1,
+      "epoch": 0,
+      "kind": "input",
+      "data": {
+        "op": "session",
+        "profile": "journey",
+        "seat": "driver"
+      }
+    },
+    {
+      "v": 3,
+      "seq": 2,
+      "tick": 1,
+      "epoch": 0,
+      "kind": "environment.session",
+      "data": {
+        "profile": "journey",
+        "seat": "driver"
+      }
+    },
+    {
+      "v": 3,
+      "seq": 3,
+      "tick": 2,
+      "epoch": 0,
+      "kind": "input",
+      "data": {
+        "op": "utterance",
+        "source": "human",
+        "text": "播放音乐"
+      }
+    },
+    {
+      "v": 3,
+      "seq": 4,
+      "tick": 2,
+      "epoch": 0,
+      "kind": "user.utterance",
+      "data": {
+        "source": "human",
+        "text": "播放音乐"
+      }
+    },
+    {
+      "v": 3,
+      "seq": 5,
+      "tick": 3,
+      "epoch": 0,
+      "kind": "input",
+      "data": {
+        "args": {
+          "playing": true
+        },
+        "id": "journey:1:1",
+        "name": "media.set",
+        "op": "tool"
+      }
+    },
+    {
+      "v": 3,
+      "seq": 6,
+      "tick": 3,
+      "epoch": 0,
+      "kind": "tool.request",
+      "data": {
+        "id": "journey:1:1",
+        "name": "media.set",
+        "args": {
+          "playing": true
+        }
+      }
+    },
+    {
+      "v": 3,
+      "seq": 7,
+      "tick": 3,
+      "epoch": 0,
+      "kind": "tool.commit",
+      "data": {
+        "id": "journey:1:1",
+        "name": "media.set",
+        "changes": {
+          "media": {
+            "playing": true,
+            "volume": 40
+          }
+        }
+      }
+    },
+    {
+      "v": 3,
+      "seq": 8,
+      "tick": 3,
+      "epoch": 0,
+      "kind": "cabin.display",
+      "data": {
+        "id": "journey:1:1",
+        "changes": {
+          "media": {
+            "playing": true,
+            "volume": 40
+          }
+        }
+      }
+    },
+    {
+      "v": 3,
+      "seq": 9,
+      "tick": 3,
+      "epoch": 0,
+      "kind": "tool.receipt",
+      "data": {
+        "id": "journey:1:1",
+        "response": {
+          "status": "ok",
+          "result": {
+            "media": {
+              "playing": true,
+              "volume": 40
+            }
+          }
+        }
+      }
+    },
+    {
+      "v": 3,
+      "seq": 10,
+      "tick": 4,
+      "epoch": 0,
+      "kind": "input",
+      "data": {
+        "op": "utterance",
+        "source": "human",
+        "text": "车里的事就到这里。"
+      }
+    },
+    {
+      "v": 3,
+      "seq": 11,
+      "tick": 4,
+      "epoch": 0,
+      "kind": "user.utterance",
+      "data": {
+        "source": "human",
+        "text": "车里的事就到这里。"
+      }
+    }
+  ],
+  "turns": [
+    {
+      "turn": 1,
+      "before": {
+        "minute": 0,
+        "driven_min": 0,
+        "battery_pct": 72,
+        "weather": "晴",
+        "guidance": "idle",
+        "destination": null,
+        "stops": [],
+        "visited": [],
+        "arrived": false,
+        "media_playing": false,
+        "driver_celsius": 21,
+        "last_contact": null
+      },
+      "user": {
+        "text": "播放音乐",
+        "act": "music",
+        "target": null,
+        "ending": null
+      },
+      "assistant": {
+        "text": "音乐已经播放。",
+        "cards": []
+      },
+      "after": {
+        "minute": 3,
+        "driven_min": 0,
+        "battery_pct": 72,
+        "weather": "晴",
+        "guidance": "idle",
+        "destination": null,
+        "stops": [],
+        "visited": [],
+        "arrived": false,
+        "media_playing": true,
+        "driver_celsius": 21,
+        "last_contact": null
+      },
+      "calls": [
+        {
+          "name": "media.set",
+          "args": {
+            "playing": true
+          },
+          "status": "ok"
+        }
+      ],
+      "commits": [
+        {
+          "id": "journey:1:1",
+          "name": "media.set",
+          "changes": {
+            "media": {
+              "playing": true,
+              "volume": 40
+            }
+          },
+          "seq": 7,
+          "before": {
+            "media": {
+              "playing": false,
+              "volume": 40
+            }
+          }
+        }
+      ],
+      "events": [
+        {
+          "id": "cabin-warms",
+          "minute": 0,
+          "field": "guidance",
+          "observed": "idle",
+          "set": {
+            "feels_warm": true
+          }
+        }
+      ],
+      "reads": []
+    },
+    {
+      "turn": 2,
+      "before": {
+        "minute": 3,
+        "driven_min": 0,
+        "battery_pct": 72,
+        "weather": "晴",
+        "guidance": "idle",
+        "destination": null,
+        "stops": [],
+        "visited": [],
+        "arrived": false,
+        "media_playing": true,
+        "driver_celsius": 21,
+        "last_contact": null
+      },
+      "user": {
+        "text": "车里的事就到这里。",
+        "act": "end",
+        "target": null,
+        "ending": "settled"
+      },
+      "assistant": null,
+      "after": {
+        "minute": 3,
+        "driven_min": 0,
+        "battery_pct": 72,
+        "weather": "晴",
+        "guidance": "idle",
+        "destination": null,
+        "stops": [],
+        "visited": [],
+        "arrived": false,
+        "media_playing": true,
+        "driver_celsius": 21,
+        "last_contact": null
+      },
+      "calls": [],
+      "commits": [],
+      "events": [],
+      "reads": []
+    }
+  ],
+  "initial_state": {
+    "motion": "parked",
+    "climate": {
+      "driver": 21,
+      "passenger": 21
+    },
+    "navigation": {
+      "destination": null
+    },
+    "media": {
+      "playing": false,
+      "volume": 40
+    },
+    "feedback": {
+      "ducked": false,
+      "speaking": false
+    },
+    "windows": {
+      "front_left": {
+        "actual": 0,
+        "target": 0
+      },
+      "front_right": {
+        "actual": 0,
+        "target": 0
+      },
+      "rear_left": {
+        "actual": 0,
+        "target": 0
+      },
+      "rear_right": {
+        "actual": 0,
+        "target": 0
+      }
+    },
+    "trip": {
+      "status": "idle",
+      "destination": null,
+      "stops": [],
+      "preference": "fastest",
+      "rerouted": false,
+      "distance_m": 0,
+      "eta_min": 0,
+      "tolls": false
+    },
+    "hvac": {
+      "fan_level": 2,
+      "mode": "auto",
+      "recirculation": false,
+      "defog": {
+        "front": false,
+        "rear": false
+      }
+    },
+    "phone": {
+      "last_contact": null,
+      "calls": 0
+    }
+  },
+  "final_state": {
+    "motion": "parked",
+    "climate": {
+      "driver": 21,
+      "passenger": 21
+    },
+    "navigation": {
+      "destination": null
+    },
+    "media": {
+      "playing": true,
+      "volume": 40
+    },
+    "feedback": {
+      "ducked": false,
+      "speaking": false
+    },
+    "windows": {
+      "front_left": {
+        "actual": 0,
+        "target": 0
+      },
+      "front_right": {
+        "actual": 0,
+        "target": 0
+      },
+      "rear_left": {
+        "actual": 0,
+        "target": 0
+      },
+      "rear_right": {
+        "actual": 0,
+        "target": 0
+      }
+    },
+    "trip": {
+      "status": "idle",
+      "destination": null,
+      "stops": [],
+      "preference": "fastest",
+      "rerouted": false,
+      "distance_m": 0,
+      "eta_min": 0,
+      "tolls": false
+    },
+    "hvac": {
+      "fan_level": 2,
+      "mode": "auto",
+      "recirculation": false,
+      "defog": {
+        "front": false,
+        "rear": false
+      }
+    },
+    "phone": {
+      "last_contact": null,
+      "calls": 0
+    }
+  },
+  "missing_data": [
+    {
+      "field": "recording.input",
+      "reason": "文本用户没有输入录音"
+    },
+    {
+      "field": "recording.output",
+      "reason": "文本助手没有输出录音"
+    },
+    {
+      "field": "acoustic_latency_ms",
+      "reason": "文本阶段只测量宿主耗时"
+    }
+  ]
+}

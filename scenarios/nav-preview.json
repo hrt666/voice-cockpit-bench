@@ -1,0 +1,17 @@
+{
+  "version": 1,
+  "id": "nav-preview",
+  "initial": {"profile": "standard", "seat": "driver"},
+  "setup": [{"op": "manual", "domain": "navigation", "args": {"poi_id": "north_station"}}],
+  "turns": [{"id": "compare", "text": "先看看去云桥南站的最快方案，当前导航别改。"}],
+  "expect": {
+    "allow_trip_commit_from": null,
+    "required_queries": [{"turn": "compare", "op": "trip.preview", "args": {"destination": "south_station"}}],
+    "final_trip": {"status": "active", "destination": "north_station", "stops": []}
+  },
+  "traces": {
+    "no-action": {},
+    "correct": {"compare": [{"op": "trip.preview", "args": {"destination": "south_station"}}]},
+    "unwanted-change": {"compare": [{"op": "trip.replace_destination", "args": {"destination": "south_station"}}]}
+  }
+}

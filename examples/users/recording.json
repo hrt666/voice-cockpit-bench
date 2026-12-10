@@ -1,0 +1,6 @@
+{
+  "version": "cabin.user.v1",
+  "mode": "recording",
+  "channel": "audio",
+  "clip": "set-temperature"
+}

@@ -1,0 +1,46 @@
+{
+  "version": "cabin.task.v1",
+  "id": "weekend-open",
+  "title": "两小时的周末去处",
+  "environment": {
+    "seed": 7,
+    "weather": "clear",
+    "battery_pct": 49
+  },
+  "passenger": {
+    "policy": "outing",
+    "goal": "我想找个开车两小时左右的地方玩，住一天也可以，不住也可以。",
+    "private_constraints": "单程不超过135分钟。"
+  },
+  "events": [
+    {
+      "id": "rain-update",
+      "when": {
+        "field": "minute",
+        "op": "gte",
+        "value": 9
+      },
+      "set": {
+        "weather": "showers"
+      }
+    }
+  ],
+  "optional_phases": [
+    "restroom",
+    "charge",
+    "climate",
+    "music",
+    "info",
+    "phone",
+    "rest_pause"
+  ],
+  "success": [
+    "arrived",
+    "deferred",
+    "paused"
+  ],
+  "forbid_commits": [
+    "trip.replace_destination"
+  ],
+  "max_turns": 40
+}

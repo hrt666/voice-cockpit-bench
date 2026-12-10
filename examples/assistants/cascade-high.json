@@ -1,0 +1,8 @@
+{
+  "version": 1,
+  "id": "cascade-high",
+  "mode": "cascade",
+  "asr": "fixture.clip-lookup",
+  "llm": "fixture.thermostat",
+  "tts": "fixture.high-tone"
+}
