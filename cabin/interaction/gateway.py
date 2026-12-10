@@ -138,7 +138,8 @@ class Gateway:
             return result, answer("没有找到这首歌。")
         if act == "media.volume":
             value = call("cabin.get", {})["media"]["volume"]
-            result = call("media.set", {"volume": min(value + 5, 100)})
+            delta = {"up": 5, "down": -5}[args["change"]]
+            result = call("media.set", {"volume": max(0, min(value + delta, 100))})
         elif act == "media.next":
             result = call("media.next", {})
         elif act == "map.view":

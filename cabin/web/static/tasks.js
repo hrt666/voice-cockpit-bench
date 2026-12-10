@@ -155,11 +155,52 @@ function intentEditor(intent) {
   options(threadControl, interactionDraft.threads, intent.when.thread);
   threadControl.disabled = intent.when.kind === 'any';
   threadControl.oninput = () => { intent.when.thread = threadControl.value; };
+  const reaction = control(grid, '反应延迟（虚拟毫秒，可留空）', 'input', 'reaction-ms');
+  reaction.type = 'number';
+  reaction.min = 0;
+  reaction.max = 1000;
+  reaction.value = intent.when.reaction_ms ?? '';
+  const timed = () => ['task_active', 'playback_active'].includes(intent.when.kind);
+  reaction.disabled = !timed();
+  reaction.oninput = () => {
+    if (reaction.value === '') delete intent.when.reaction_ms;
+    else intent.when.reaction_ms = Number(reaction.value);
+  };
+  const sourceStep = control(grid, '反馈来自哪个先前步骤（可留空）', 'input', 'feedback-source');
+  sourceStep.value = intent.when.source_step || '';
+  sourceStep.disabled = intent.when.kind !== 'feedback';
+  sourceStep.oninput = () => {
+    if (sourceStep.value) intent.when.source_step = sourceStep.value;
+    else delete intent.when.source_step;
+  };
+  const minItems = control(grid, '至少播出几项再提问（可留空）', 'input', 'feedback-min-items');
+  minItems.type = 'number';
+  minItems.min = 1;
+  minItems.max = 12;
+  minItems.value = intent.when.min_items ?? '';
+  minItems.disabled = sourceStep.disabled;
+  minItems.oninput = () => {
+    if (minItems.value === '') delete intent.when.min_items;
+    else intent.when.min_items = Number(minItems.value);
+  };
   windowType.oninput = () => {
     intent.when.kind = windowType.value;
     threadControl.disabled = windowType.value === 'any';
     if (threadControl.disabled) delete intent.when.thread;
     else intent.when.thread = threadControl.value;
+    sourceStep.disabled = intent.when.kind !== 'feedback';
+    minItems.disabled = sourceStep.disabled;
+    if (sourceStep.disabled) {
+      minItems.value = '';
+      delete intent.when.min_items;
+      sourceStep.value = '';
+      delete intent.when.source_step;
+    }
+    reaction.disabled = !timed();
+    if (reaction.disabled) {
+      reaction.value = '';
+      delete intent.when.reaction_ms;
+    }
   };
   field(grid, '发言对象', intent, 'addressee', catalog.interaction.addressees);
   field(grid, '是否可跳过', intent, 'optional');

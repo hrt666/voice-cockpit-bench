@@ -1,6 +1,6 @@
 """Reconstruct trustworthy event relations, PCM delivery and the simulator ledger."""
 
-from collections import defaultdict
+from collections import Counter, defaultdict
 from dataclasses import dataclass, field
 
 
@@ -75,6 +75,8 @@ class Trace:
         self.by_kind = defaultdict(list)
         self.inputs = {}
         self.origin = {}
+        self.tool_arguments = {}
+        self.lookups = defaultdict(list)
         previous_ms = None
         previous_user = None
         for event in events:
@@ -124,17 +126,44 @@ def _actions(step, event):
     if not isinstance(step, dict) or event is None:
         return []
     options = step.get("options", [])
-    for option in options:
-        if option.get("text") == event.data.get("text"):
-            return option.get("actions", [])
-    actual = event.data.get("actions")
-    if actual is None and isinstance(event.data.get("slots"), dict):
-        actual = event.data["slots"].get("actions")
-    if isinstance(actual, list) and any(actual == o.get("actions") for o in options):
-        return actual
-    if options and all(o.get("actions") == options[0].get("actions") for o in options):
-        return options[0].get("actions", [])
+    text = event.data.get("text")
+    if "option_index" in event.data:
+        index = event.data["option_index"]
+        if type(index) is not int or not 0 <= index < len(options) or options[index].get("text") != text:
+            return []
+        return options[index].get("actions", [])
+    matches = [o.get("actions", []) for o in options if o.get("text") == text]
+    if matches and all(actions == matches[0] for actions in matches):
+        return matches[0]
     return []
+
+
+def _model_calls(trace, plans, checks):
+    """Grade the model's actual tool choices, including visible read-only actions such as fetching another list."""
+    aliases = {"route_restore": "route_navigate"}
+    for event in trace.by_kind["assistant.decision"]:
+        user = trace.origin.get(event.order)
+        actions = _actions(plans.get(user.data.get("step_id")), user) if user else []
+        if not user or (not actions and user.data.get("addressee") == "assistant"):
+            checks.add("model_calls", "本轮工具选择", "insufficient", "无法定位本轮乘员选项。", user, event)
+            continue
+        names = [a["act"].replace(".", "_") for a in actions]
+        allowed = Counter(aliases.get(name, name) for name in names)
+        calls = event.data["decision"]["calls"]
+        if not isinstance(calls, list) or any(not isinstance(c, dict) or not isinstance(c.get("name"), str) for c in calls):
+            checks.add("model_calls", "本轮工具选择", "failed", "模型返回的工具选择格式无效。", user, event)
+            continue
+        issued = Counter(aliases.get(c["name"], c["name"]) for c in calls if c["name"] != "wait")
+        extra, missing = issued - allowed, allowed - issued
+        if extra or missing:
+            detail = []
+            if extra:
+                detail.append("多选 " + "、".join(extra.elements()))
+            if missing:
+                detail.append("漏选 " + "、".join(missing.elements()))
+            checks.add("model_calls", "本轮工具选择", "failed", "；".join(detail) + "。", user, event)
+        else:
+            checks.add("model_calls", "本轮工具选择", "passed", "本轮工具选择与乘员授权逐项对应。", user, event)
 
 
 def _window(trace, user, scope, activity):
@@ -187,8 +216,25 @@ def _required_inputs(trace, plans, checks):
         elif who and who != event.data.get("addressee"):
             checks.add("inputs", "乘员输入", "failed", f"输入 {key} 的指向对象与剧本刺激不符。", event)
         when = step.get("when") or {}
+        if when.get("source_step") or "min_items" in when:
+            feedback = trace.earlier(event, event.data.get("trigger_order"))
+            parents = [trace.inputs[k].order for k in step.get("after", []) if k in trace.inputs]
+            if not feedback:
+                checks.add("feedback." + key, "实际反馈来源", "insufficient", "缺少发言前已交付的反馈。", event)
+            elif (feedback.kind != "speech.segment" or (when.get("source_step") and feedback.data.get("step_id") != when["source_step"])
+                  or feedback.data.get("scope") != when.get("thread") or feedback.order <= max(parents, default=0)):
+                checks.add("feedback." + key, "实际反馈来源", "failed", "乘员输入没有等到指定来源的新播报。", feedback, event)
+            elif "min_items" in when:
+                heard = {e.data["item_id"] for e in trace.by_kind["speech.segment"] if e.order <= feedback.order
+                         and e.data.get("playback_id") == feedback.data.get("playback_id") and e.data.get("item_id")}
+                if len(heard) < when["min_items"]:
+                    checks.add("feedback." + key, "已播候选数", "failed", "乘员提问时当前批次已播候选不足。", feedback, event)
         if when.get("kind") in ("task_active", "task.pending", "playback_active", "speech.segment"):
             result, why, refs = _window(trace, event, when.get("thread", when.get("scope")), when["kind"])
+            if result == "passed" and "reaction_ms" in when:
+                elapsed = event.data.get("virtual_ms", -1) - refs[0].data.get("virtual_ms", 0)
+                if elapsed < when["reaction_ms"]:
+                    result, why = "failed", "输入早于剧本规定的最短反应时间。"
             checks.add("window." + key, "实际触发窗口", result, why, *refs)
     if trace.inputs:
         checks.add("inputs", "乘员输入", "passed", f"已核对 {len(trace.inputs)} 次实际乘员输入。")
@@ -366,6 +412,83 @@ WRITE_OPERATIONS = {
 }
 
 
+def _queried_target(trace, event, tool, query, target):
+    lookups = [(params, result) for order, name, params, result in trace.lookups[event.data.get("request_id")]
+               if name == tool and order < event.order]
+    if not lookups:
+        return None
+    for params, result in lookups:
+        if all(params.get(k) == v for k, v in query.items()):
+            items = result.get("matches", result.get("items", []))
+            if any(item.get("id") == target for item in items):
+                return True
+    return False
+
+
+def _control_match(action, row, trace, event, user):
+    """Compare passenger intent with the engine request and the resulting state patch."""
+    act, wanted = action["act"], action.get("args", {})
+    name, before, after = row["name"], row["before"], row["changes"]
+    args = trace.tool_arguments.get(row.get("id"))
+    seat = user.data.get("seat", "driver")
+    if name not in WRITE_OPERATIONS.get(act, ()):
+        return False
+    if not isinstance(args, dict):
+        return None
+    try:
+        if act in ("media.artist", "media.song"):
+            target = args.get("item_id")
+            if not target or after["player"]["item_id"] != target or not after["media"]["playing"]:
+                return False
+            return _queried_target(trace, event, "content.search", {"query": wanted.get("artist", wanted.get("song"))}, target)
+        if act in ("route.navigate", "route.restore", "route.parking"):
+            target = args.get("destination")
+            if not target or after["trip"]["destination"] != target:
+                return False
+            if act == "route.parking":
+                return _queried_target(trace, event, "parking.search", {"near_poi": before["trip"]["destination"]}, target)
+            if "ref" in wanted:
+                anchors = [trace.earlier(user, order) for order in user.data.get("reference_orders", [])]
+                ids = {e.data["item_id"] for e in anchors if e and e.kind == "speech.segment" and e.data.get("item_id")}
+                return target in ids if ids else None
+            place = wanted["place"]
+            if place == "公司":
+                setup = trace.by_kind["interaction.started"][0].data.get("setup", {})
+                if setup.get("company") not in (None, "模拟公司位置"):
+                    place = setup["company"]
+            return _queried_target(trace, event, "poi.search", {"query": place}, target)
+        if act == "route.stops":
+            target = args.get("poi_id")
+            if not target or after["trip"]["stops"] != before["trip"]["stops"] + [target]:
+                return False
+            matches = [_queried_target(trace, event, "poi.along_route", {"query": category}, target)
+                       for category in wanted["categories"]]
+            return True if True in matches else None if None in matches else False
+        if act == "media.volume":
+            old = before["media"]["volume"]
+            target = min(100, max(0, old + {"up": 5, "down": -5}[wanted["change"]]))
+            return args == {"volume": target} and after == {"media": {**before["media"], "volume": target}}
+        if act == "map.view":
+            view = before["map_view"]
+            if wanted["view"] == "overview":
+                return name == "map.set_view" and args == {"mode": "overview"} and after == {"map_view": {**view, "mode": "overview"}}
+            return name == "map.zoom" and args == {"delta": 1} and after == {"map_view": {**view, "zoom": view["zoom"] + 1}}
+        if act == "cabin.lights":
+            target = wanted["enabled"]
+            return args == {"on": target} and after == {"cabin_light": {"on": target}}
+        if act == "hvac.temperature":
+            return args == {"celsius": wanted["celsius"]} and after == {"climate": {**before["climate"], seat: wanted["celsius"]}}
+        if act in ("seat.heat", "seat.massage"):
+            field = act.split(".")[1]
+            level = int(wanted["enabled"]) if field == "heat" else {"max": 3, "on": 1}[wanted["level"]]
+            seats = before["seat_comfort"]
+            return args == {"level": level} and after == {"seat_comfort": {**seats, seat: {**seats[seat], field: level}}}
+    except (KeyError, TypeError):
+        return None
+    # Remaining operations have no selected scalar or entity (e.g. media.next).
+    return True
+
+
 def _ledger(trace, report, plans, checks):
     rows = report.get("commits")
     if not isinstance(rows, list):
@@ -376,7 +499,16 @@ def _ledger(trace, report, plans, checks):
         checks.add("ledger", "实际提交与授权", "insufficient", "原始引擎账本未采集。")
         engine_events = []
     engine_commits = {r["seq"]: r["data"] for r in engine_events if r.get("kind") == "tool.commit"}
-    arguments = {r["data"]["id"]: r["data"].get("args") for r in engine_events if r.get("kind") == "tool.request"}
+    arguments = trace.tool_arguments
+    requests = {r["data"]["id"]: r["data"] for r in engine_events if r.get("kind") == "tool.request"}
+    arguments.update({key: request.get("args") for key, request in requests.items()})
+    receipts = {r["seq"]: r["data"] for r in engine_events if r.get("kind") == "tool.receipt"}
+    for e in trace.by_kind["tool.receipt"]:
+        receipt = receipts.get(e.engine_seq, {})
+        request = requests.get(receipt.get("id"), {})
+        response = receipt.get("response", {})
+        if request and response.get("status") == "ok":
+            trace.lookups[e.data.get("request_id")].append((e.order, request["name"], request["args"], response["result"]))
     entries = {r["seq"]: r for r in rows if isinstance(r, dict) and type(r.get("seq")) is int}
     linked = {}
     authorized_writes = set()
@@ -408,7 +540,13 @@ def _ledger(trace, report, plans, checks):
             elif not actions:
                 checks.add("ledger", "实际提交与授权", "insufficient", "无法确定实际选择的输入对该操作的授权。", user, e)
             else:
-                args = arguments.get(row.get("id")) or {}
+                args = arguments.get(row.get("id"))
+                matches = [_control_match(a, row, trace, e, user) for a in allowed]
+                if True not in matches:
+                    status = "insufficient" if None in matches else "failed"
+                    checks.add("ledger", "实际提交与授权", status, f"{name} 的请求参数或状态变化与乘员授权不符或缺失。", user, e)
+                if not isinstance(args, dict):
+                    continue
                 identity = (user.order, name, str(sorted(args.items())))
                 if identity in authorized_writes:
                     checks.add("ledger", "实际提交与授权", "failed", "一次授权产生多笔相同车机操作。", user, e)
@@ -430,7 +568,10 @@ def _ledger(trace, report, plans, checks):
     if engine_events:
         from .engine import Engine
         try:
-            state = Engine.replay(engine_events).inspect()["state"]
+            def verify_before(seq, before):
+                if seq in entries and entries[seq].get("before") != before:
+                    checks.add("ledger", "实际提交与授权", "failed", "提交前值与模拟引擎从原始输入重建的状态矛盾。", linked.get(seq))
+            state = Engine.replay(engine_events, before_commit=verify_before).inspect()["state"]
         except (KeyError, TypeError, ValueError):
             checks.add("state_replay", "模拟引擎重验", "insufficient", "当前引擎无法从这份归档重建可核对的终态。")
         else:

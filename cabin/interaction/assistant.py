@@ -48,7 +48,9 @@ class Assistant:
             return None   # resume checks its actual paused cursor; the gateway reads actual trip state.
         candidates = self.shown("food" if act.startswith(("place.", "route.")) else scope)
         chosen = None
-        if kind == "heard_current":
+        if kind == "selected_item":
+            chosen = next((s for s in reversed(self.speech.heard) if s["item_id"] == ref.get("item_id")), None)
+        elif kind == "heard_current":
             candidates = [s for s in self.speech.heard if playing and s["playback_id"] == playing["playback_id"]]
             chosen = candidates[-1] if candidates else None
             if self.preset == "premature" and playing:

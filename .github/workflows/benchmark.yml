@@ -1,0 +1,22 @@
+name: Offline benchmark
+on: [push, pull_request, workflow_dispatch]
+
+permissions:
+  contents: read
+
+jobs:
+  benchmark:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        python: ["3.10", "3.13"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+      - run: python -m unittest discover
+      - run: python -m cabin.matrix --check
+      - run: python scripts/verify_interactions.py
+      - run: python scripts/run_model.py --replay examples/reports/task-07-openai.json
+      - run: python scripts/run_model.py --replay examples/reports/task-08-openai.json

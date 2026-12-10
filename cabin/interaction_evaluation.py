@@ -1,7 +1,7 @@
 """Public evaluator for versioned interaction cases and replay on the local workbench."""
 
 from .interaction_criteria import Criteria
-from .interaction_evidence import Checks, Trace, _events, _plans, _required_inputs
+from .interaction_evidence import Checks, Trace, _events, _model_calls, _plans, _required_inputs
 
 
 BUILTIN_CASES = {f"TASK-{number:02}" for number in range(1, 9)}
@@ -16,6 +16,8 @@ def _case(report):
         return None
     script = scenario.get("script") or {}
     interaction = script.get("interaction") if isinstance(script, dict) else None
+    if isinstance(interaction, dict) and isinstance(interaction.get("case_id"), str) and interaction["case_id"]:
+        return interaction["case_id"], interaction
     candidates = [scenario.get("id"), script.get("id") if isinstance(script, dict) else None]
     for candidate in candidates:
         if isinstance(candidate, str) and candidate.upper() in BUILTIN_CASES:
@@ -37,6 +39,7 @@ def evaluate_interaction(report):
         trace = Trace(events, checks)
         plans = _plans(spec)
         _required_inputs(trace, plans, checks)
+        _model_calls(trace, plans, checks)
         verifier = Criteria(report, trace, plans, checks)
         verifier.spec = spec
         end = verifier.closed
@@ -48,6 +51,8 @@ def evaluate_interaction(report):
             checks.add("complete", "证据完整性", "insufficient", "实际交互窗口缺少唯一的开始或结束。", end)
         elif any("virtual_ms" in e.data and not beginnings[0].order <= e.order <= end.order for e in events):
             checks.add("complete", "证据完整性", "insufficient", "已封存的交互窗口外仍有虚拟事件。", end)
+        for event in trace.by_kind["assistant.invalid_call"]:
+            checks.add("model_tools", "助手工具调用", "failed", "助手选择了无效的工具调用。", event)
         for ignored in trace.by_kind["assistant.ignored"]:
             parent = trace.origin.get(ignored.order)
             if parent and parent.data.get("addressee") == "assistant" and parent.data.get("actions"):

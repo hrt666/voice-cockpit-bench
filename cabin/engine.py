@@ -326,7 +326,7 @@ class Engine:
         return {"status": "ok"}
 
     @classmethod
-    def replay(cls, events):
+    def replay(cls, events, *, before_commit=None):
         """Re-execute recorded inputs and verify each derived row, including ordering."""
         rows = list(events)
         sim = cls()
@@ -340,10 +340,13 @@ class Engine:
             first = rows[start]
             if not isinstance(first, dict) or first.get("kind") != "input" or "data" not in first:
                 raise ValueError(f"事件 {start + 1} 应为输入")
+            previous = sim._state.copy() if before_commit else None
             sim.apply(first["data"])
             expected = sim._events[start:]
             for offset, row in enumerate(expected, start):
                 if offset >= len(rows) or canonical(rows[offset]) != canonical(row):
                     raise ValueError(f"重放在事件 {offset + 1} 处不一致")
+                if before_commit and row["kind"] == "tool.commit":
+                    before_commit(row["seq"], {key: deepcopy(previous[key]) for key in row["data"]["changes"]})
         return sim
 

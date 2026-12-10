@@ -59,14 +59,14 @@ def catalog(store, providers=None):
             "recordings": [builtin, *recordings], "users": user_catalog(providers or {})}
 
 
-def resolve_assistant(value, family):
+def resolve_assistant(value, family, text_model=None):
     if not isinstance(value, dict):
         raise ValueError("被测助手需要配置对象")
     if family == "task":
         if value.get("mode") != "text":
             raise ValueError("任务剧本需要文本助手；级联与 A2A 需要固定 WAV 音频场景")
         object_fields(value, ("mode", "id"), "文本助手")
-        choice(value["id"], tasks.PRESETS, "文本助手")
+        choice(value["id"], [*tasks.PRESETS, text_model] if text_model else tasks.PRESETS, "文本助手")
     else:
         if value.get("mode") not in ("cascade", "native"):
             raise ValueError("固定 WAV 场景需要级联或原生 A2A，无法运行文本助手")
@@ -76,7 +76,7 @@ def resolve_assistant(value, family):
     return deepcopy(value)
 
 
-def text_input(selected, script, assistant, providers):
+def text_input(selected, script, assistant, providers, text_model=None):
     mode = selected.get("mode")
     if mode == "dynamic":
         if "spec" in selected:
@@ -108,7 +108,7 @@ def text_input(selected, script, assistant, providers):
         user = {"mode": mode, "inputs": deepcopy(items)}
     else:
         raise ValueError("任务剧本需要动态文本乘员或已完成的真人输入")
-    validated = validate_user(spec, assistant["id"], providers)
+    validated = validate_user(spec, assistant["id"], providers, text_model=text_model)
     if validated["mode"] != mode:
         raise ValueError("所选输入与用户 spec 的模式不符")
     user["spec"] = validated
@@ -149,7 +149,7 @@ def validate_request(request):
     return request["request_id"]
 
 
-def prepare(request, store, providers):
+def prepare(request, store, providers, *, text_model=None):
     assistants, inputs = request["assistants"], request["inputs"]
     if not isinstance(assistants, list) or not isinstance(inputs, list) or not 1 <= len(assistants) * len(inputs) <= MAX_ARMS:
         raise ValueError(f"每次需要 1 至 {MAX_ARMS} 组助手 × 输入组合")
@@ -165,9 +165,11 @@ def prepare(request, store, providers):
         choice(scene["id"], [AUDIO_SCENE["id"]], "音频场景")
     else:
         raise ValueError("场景需要选择 task 或 audio")
-    arms = [resolve_assistant(a, family) for a in assistants]
     interactive = family == "task" and "interaction" in script
-    if interactive and any(a["id"] not in INTERACTION_PRESETS for a in arms):
+    if text_model and not interactive:
+        raise ValueError("模型工具选择需要交互剧本")
+    arms = [resolve_assistant(a, family, text_model) for a in assistants]
+    if interactive and any(a["id"] not in INTERACTION_PRESETS and a["id"] != text_model for a in arms):
         raise ValueError("交互场景需要选择本机交互助手或对应反例")
     if len({a["id"] for a in arms}) != len(arms):
         raise ValueError(DUPLICATE_ASSISTANT_ID)
@@ -181,7 +183,7 @@ def prepare(request, store, providers):
         if family == "task":
             if interactive and selected.get("mode") != "dynamic":
                 raise ValueError("交互场景目前只支持合成动态文本乘员")
-            scenario, user, pcm = text_input(selected, script, arms[0], providers)
+            scenario, user, pcm = text_input(selected, script, arms[0], providers, text_model)
             if interactive and user["spec"]["provider"] != "rules":
                 raise ValueError("交互场景目前只支持可复现的本地规则乘员")
         else:

@@ -101,7 +101,7 @@
         "addressee": "assistant",
         "options": [
           {
-            "text": "选这家并导航。",
+            "text": "选刚才介绍的第一家并导航。",
             "actions": [
               {
                 "thread": "route",

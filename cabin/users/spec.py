@@ -32,7 +32,7 @@ def user_catalog(providers):
             "default_style": DEFAULT_STYLE, "default_preferences": DEFAULT_PERSONA, "max_wav_bytes": MAX_WAV_BYTES}
 
 
-def validate_user(raw, assistant, providers):
+def validate_user(raw, assistant, providers, *, text_model=None):
     if not isinstance(raw, dict):
         raise ValueError("user 需要对象")
     choice(raw.get("version"), [VERSION], "user.version")
@@ -41,9 +41,10 @@ def validate_user(raw, assistant, providers):
     channel = MODES[mode]["channel"]
     if raw.get("channel") != channel:
         raise ValueError(f"{MODES[mode]['label']}只支持{CHANNELS[channel]}输入")
-    choice(assistant, ASSISTANTS, "assistant")
-    if ASSISTANTS[assistant]["channel"] != channel:
-        raise ValueError(f"{ASSISTANTS[assistant]['label']}不能接收{CHANNELS[channel]}输入")
+    capabilities = {**ASSISTANTS, text_model: {"label": "OpenAI", "channel": "text"}} if text_model else ASSISTANTS
+    choice(assistant, capabilities, "assistant")
+    if capabilities[assistant]["channel"] != channel:
+        raise ValueError(f"{capabilities[assistant]['label']}不能接收{CHANNELS[channel]}输入")
     user = dict(raw)
     fields = ["version", "mode", "channel"]
     if mode == "dynamic":

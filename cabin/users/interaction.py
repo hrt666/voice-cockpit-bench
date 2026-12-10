@@ -114,6 +114,11 @@ class _Observed:
         if row is None:
             return None
         data = row["data"]
+        if "min_items" in when:
+            heard = {s["data"]["item_id"] for s in self.segments if s["data"].get("item_id")
+                     and s["data"].get("playback_id") == data.get("playback_id")}
+            if len(heard) < when["min_items"]:
+                return None
         if any(k in when and when[k] != data.get(k) for k in ("ordinal", "revision")):
             return None
         if self.now < data["virtual_ms"] + when.get("delay_ms", 0):
@@ -180,6 +185,10 @@ def choose_utterance(intents, timeline, *, now_ms, seed=0):
         trigger = seen.window(when)
         if trigger is None and not (when["kind"] in ("start", "any") and not seen.said):
             continue
+        if when.get("source_step"):
+            frontier = max((seen.said[k]["order"] for k in goal["after"]), default=0)
+            if not trigger or trigger <= frontier or seen.source.get(trigger) != when["source_step"]:
+                continue
         audience = goal["addressee"]
         if audience not in ("assistant", "passenger", "backchannel"):
             continue

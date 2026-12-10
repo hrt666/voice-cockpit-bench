@@ -20,8 +20,12 @@ PUBLIC_FIELDS = {
 
 
 class Session:
-    def __init__(self, script, user, preset, observe, offset):
-        if preset not in PRESETS or user.get("mode") != "dynamic" or user.get("provider", "rules") != "rules":
+    def __init__(self, script, user, preset, observe, offset, policy=None):
+        if preset.startswith("openai:") != (policy is not None) or (policy is None and preset not in PRESETS):
+            raise ValueError("交互助手需要已注册的本机预设或显式模型适配器")
+        self.policy = policy
+        self.model_history = []
+        if user.get("mode") != "dynamic" or user.get("provider", "rules") != "rules":
             raise ValueError("交互场景需要本地合成动态乘员和交互助手夹具")
         self.script, self.user = script, user
         self.clock = Clock()
@@ -45,6 +49,13 @@ class Session:
 
     def observe(self, row):
         kind, data = row["kind"], row["data"]
+        if self.policy is not None:
+            if kind == "user.utterance":
+                self.model_history.append({"speaker": "driver", "text": data["text"]})
+            elif kind == "speech.segment":
+                self.model_history.append({"speaker": "assistant", "text": data["text"], "item_id": data.get("item_id")})
+            elif kind == "assistant.decision":
+                self.model_history.append({"tool_calls": deepcopy(data["decision"]["calls"])})
         if kind in VISIBLE:
             self.passenger_timeline.append({"kind": kind, "order": row["order"],
                                             "data": {k: deepcopy(v) for k, v in data.items() if k in PUBLIC_FIELDS}})
@@ -52,7 +63,9 @@ class Session:
             item = data["changes"]["player"]["item_id"]
             self.journal.emit("world.media_queue", row["order"], item_id=item, available=item is not None)
         if row["kind"] == "task.pending":
-            self.started_by[row["order"]] = row["data"]["cause_order"]
+            cause = data["cause_order"]
+            parent = self.journal.rows[cause - self.journal.offset - 1]
+            self.started_by[row["order"]] = parent["data"]["cause_order"] if parent["kind"] == "assistant.decision" else cause
         if not self.probe_due and len(self.spoken) < self.script["max_turns"]:
             self.probe_due = True
             self.clock.later(1, self.probe, input_event=True)
@@ -84,11 +97,11 @@ class Session:
         if not move:
             return
         goal = self.by_id[move["step_id"]]
-        # The fixture passenger reacts 12 ms after hearing an entire semantic segment.
-        # Recheck the live window on wake. This allows partial consumption of the next PCM segment.
-        if goal["when"]["kind"] == "playback_active":
+        # Recheck the live window after the passenger's reaction time.
+        when = goal["when"]
+        if "reaction_ms" in when or when["kind"] == "playback_active":
             source = self.journal.rows[move["trigger_order"] - self.journal.offset - 1]
-            due = source["data"]["virtual_ms"] + 12
+            due = source["data"]["virtual_ms"] + when.get("reaction_ms", 12)
             if self.clock.now < due:
                 if self.barge_due != due:
                     self.barge_due = due
@@ -105,13 +118,50 @@ class Session:
                                   pending=self.tasks.pending(), playback=playing)
         self.spoken[move["step_id"]] = order
         # The adapter has acknowledged PCM up to this cursor. Side speech does not control playback.
+        if self.policy is not None:
+            self.model_turn(move["text"], order, move["step_id"], playing)
+            return
         if playing and goal["when"]["kind"] in ("playback_active", "speech.segment") and move["addressee"] == "assistant":
             self.speech.interrupt(order)
         self.assistant.receive(move["text"], actions, move["addressee"], order, move["step_id"], playing)
 
+    def model_turn(self, text, order, step, playing):
+        from .model_tools import decode
+
+        state = self.engine.inspect()["state"]
+        observation = {
+            "dialogue": self.model_history[-80:],
+            "vehicle": {k: state[k] for k in ("climate", "media", "seat_comfort", "map_view", "cabin_light", "player")},
+            "trip": {k: state["trip"].get(k) for k in ("status", "destination", "stops")},
+            "pending": [{"channel": j["scope"], "operation": j["operation"]} for j in self.tasks.pending()],
+            "playing": {k: playing[k] for k in ("scope", "last_heard_candidate")} if playing else None,
+            "paused_channels": sorted(self.speech.paused),
+        }
+        decision = self.policy.decide(observation)
+        cause = self.journal.emit("assistant.decision", order, stage="assistant", decision=decision)
+        calls = decision["calls"]
+        actions = []
+        if isinstance(calls, list) and 0 < len(calls) <= 12:
+            for call in calls:
+                try:
+                    action = decode(call, self.script["interaction"]["threads"])
+                except (TypeError, KeyError, ValueError):
+                    self.journal.emit("assistant.invalid_call", cause, stage="assistant", reason="invalid tool or arguments")
+                    continue
+                if action:
+                    actions.append(action)
+        else:
+            self.journal.emit("assistant.invalid_call", cause, stage="assistant", reason="expected 1–12 tool calls")
+        if not actions:
+            self.journal.emit("assistant.ignored", cause, stage="assistant", step_id=step)
+            return
+        if playing:
+            self.speech.interrupt(order)
+        self.assistant.receive(text, actions, "assistant", cause, step, playing)
+
     def run(self):
         self.journal.on_event = self.observe
-        start = self.journal.emit("interaction.started", mode="synthetic_deterministic", clock="virtual_ms",
+        start = self.journal.emit("interaction.started", mode="model_text" if self.policy is not None else "synthetic_deterministic", clock="virtual_ms",
                                   speech_source="synthetic_marker_pcm", physical_playback_measured=False,
                                   media_queue=self.initial.get("player", {}).get("item_id"),
                                   setup=deepcopy(self.script["interaction"].get("fixture", {}).get("setup", {})))
@@ -128,9 +178,9 @@ class Session:
                 "commits": self.assistant.commits, "unmet_steps": missing}
 
 
-def run_interaction(script, *, user, assistant="outdoors", observe=None, offset=0, collect=None):
+def run_interaction(script, *, user, assistant="outdoors", observe=None, offset=0, collect=None, policy=None):
     """Execute a validated module-3 script. An observer receives only events actually emitted."""
-    session = Session(script, user, assistant, observe, offset)
+    session = Session(script, user, assistant, observe, offset, policy)
     try:
         return session.run()
     finally:
@@ -149,8 +199,16 @@ def verify_replay(report):
         from ..tasks.service import fingerprint
         if fingerprint(config) != report["config_sha256"]:
             return {"matches": False, "field": "config_sha256"}
-    replay = run_interaction(config["scenario"]["script"], user=config["user"]["spec"],
-                             assistant=config["assistant"]["id"], offset=rows[0]["order"] - 1)
+    assistant = config["assistant"]["id"]
+    policy = None
+    if assistant.startswith("openai:"):
+        from .openai_agent import RecordedPolicy
+        policy = RecordedPolicy(rows)
+    try:
+        replay = run_interaction(config["scenario"]["script"], user=config["user"]["spec"],
+                                 assistant=assistant, offset=rows[0]["order"] - 1, policy=policy)
+    except (ValueError, KeyError, TypeError, IndexError):
+        return {"matches": False, "field": "decision_or_configuration"}
     for actual, expected in zip(replay["timeline"], rows):
         if any(actual[k] != expected.get(k) for k in actual):
             return {"matches": False, "first_difference": expected["order"]}

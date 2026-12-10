@@ -13,6 +13,7 @@ const labels = {
   'task.status': '查询任务进度', 'speech.started': '开始播报', 'speech.segment': '分段已呈现',
   'speech.interrupted': '播报已打断', 'speech.resumed': '从游标恢复播报', 'speech.finished': '播报结束',
   'reference.resolved': '已绑定指代', 'reference.unresolved': '指代未解析',
+  'assistant.decision': '模型选择工具', 'assistant.invalid_call': '工具调用格式无效',
   'assistant.ignored': '助手未启动动作', 'assistant.tool_error': '模拟工具未接受操作',
 };
 const audiences = {assistant: '向助手说', passenger: '对副驾说', backchannel: '附和'};
@@ -38,6 +39,10 @@ export function interactionRows(events) {
       row.text = d.text;
       if (d.trigger_order) parts.push('由事件 ' + d.trigger_order + ' 触发');
       if (d.playback?.last_heard_candidate) parts.push('插入时已播到 ' + d.playback.last_heard_candidate);
+    }
+    if (e.kind === 'assistant.decision' && Array.isArray(d.decision?.calls)) {
+      row.text = d.decision.calls.map(call => call.name).join('、');
+      if (d.decision.model) parts.push(d.decision.model);
     }
     if (e.kind === 'speech.started') lastHeard.delete(d.playback_id);
     if (e.kind === 'speech.segment') {

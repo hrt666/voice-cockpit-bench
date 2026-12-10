@@ -127,7 +127,9 @@
           "continue"
         ],
         "when": {
-          "kind": "any"
+          "kind": "feedback",
+          "thread": "movies",
+          "source_step": "movies"
         },
         "optional": false,
         "addressee": "assistant",
@@ -156,7 +158,9 @@
         ],
         "when": {
           "kind": "feedback",
-          "thread": "movies"
+          "thread": "movies",
+          "source_step": "more",
+          "min_items": 2
         },
         "optional": false,
         "addressee": "assistant",

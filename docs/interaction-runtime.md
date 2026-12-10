@@ -23,7 +23,7 @@
 
 ## 执行与报告
 
-Python 入口为 `cabin.interaction.run_interaction(script, user=spec, assistant="outdoors")`。工作台向 `POST /api/experiments/runs` 提交常规场景和用户配置。每个实验臂各自产生不可变的 `cabin.experiment-run.v1`，可用 `GET /api/experiments/runs/<run_id>` 重开。录音字段明确记录缺失。声学延迟、真实模型、麦克风、VAD、真实语音识别和真实车控均不在本次观测范围内。
+Python 入口为 `cabin.interaction.run_interaction(script, user=spec, assistant="outdoors")`。工作台向 `POST /api/experiments/runs` 提交常规场景和用户配置。每个实验臂各自产生不可变的 `cabin.experiment-run.v1`，可用 `GET /api/experiments/runs/<run_id>` 重开。录音字段明确记录缺失。页面内置助手使用本地规则。命令行支持用 OpenAI 文本模型运行同一调度器，结果仍可导入回放。麦克风、语音识别和真实车控需要单独实测。[模型接入与证据](model-agent.md)
 
 交互时间线沿用 order、kind、stage、turn、elapsed_ms、engine_seq 和 data。elapsed_ms 记录宿主耗时，data.virtual_ms 是虚拟时间，data.cause_order 指向先前事件的绝对 order。
 

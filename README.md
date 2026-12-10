@@ -1,6 +1,8 @@
 # Voice Cockpit Bench · 车载语音 Agent 交互评测台
 
-一个可在笔记本上运行的座舱交互 benchmark。它用八个剧本检验语音助手怎样处理插话、改口、局部取消和播报打断，把乘员输入、助手请求和模拟车机真正生效的操作记录在同一次实验里。
+一个可以用真实文本模型试跑的座舱交互 benchmark。它用八个中文剧本测试插话、改口、局部取消和播报打断。每次评分都可以追到乘员说了什么、模型选了哪个工具、车机改了什么，以及乘员当时已经听到了什么。
+
+**先看一例模型实测。** 乘员只要求按距离介绍餐厅。模型正确排了序，也保住了后来设定的 23 °C，却额外调用了进度查询并向乘员播报。报告能定位到这次多余操作，即使最终车况完全正确。[事件 11、12、23 与完整回放](docs/model-agent.md)
 
 例如，乘员先说“导航过去，顺便把空调调到 23 度”，随后只取消导航。下面两组助手都完成了运行。右侧反例多执行了一次空调写入，把主驾调回 21 °C。点失败理由旁的事件编号，就能找到这笔未经授权的操作。
 
@@ -13,8 +15,11 @@
 ```sh
 git clone https://github.com/hrt666/voice-cockpit-bench.git
 cd voice-cockpit-bench
+python3 scripts/run_model.py --replay examples/reports/task-07-openai.json
 python3 -m cabin serve
 ```
+
+上面的回放命令使用归档里的真实模型决策，预期看到 `verdict=failed` 和 `replay=True`。随后启动的网页可用于查看录制证据或运行本机对照。
 
 1. 在同一台电脑打开工作台，点 **TASK-07 部分任务取消**。[本机任务剧本工作台](http://127.0.0.1:8765/tasks)
 2. 保留默认种子 `7` 和「本机交互助手」，点 **运行剧本 → 查看评测与回放**。展开「已核对」，找到主驾温度判据。预期看到 2 笔车机提交，主驾保持 23 °C，任务通过。
@@ -35,7 +40,15 @@ python3 -m cabin serve
 | [TASK-07 部分任务取消](examples/tasks/task-07.json) | 只取消导航，保留主驾 23 °C，并能把“另一家”关联到刚才展示的餐厅。 |
 | [TASK-08 播报中途选择](examples/tasks/task-08.json) | “这个片子”指向打断前已播出的片名，继续播报时从中断位置恢复。 |
 
-八个交互剧本使用规则乘员、结构化意图和本机助手。播报位置来自内存播放端对合成 PCM 样本的确认。报告能验证任务行为与播报顺序，真实语音识别效果和车内声学时延需要实测数据。[剧本与验收条件](docs/interaction-scripts.md) · [交互运行机制](docs/interaction-runtime.md)
+八个剧本共用规则乘员。页面内置可重复的参考助手和故障对照，命令行可换成只看原话、公开车况和已播候选的模型。播报位置来自内存播放端对合成 PCM 样本的确认。报告能验证任务行为与播报顺序，真实语音识别效果和车内声学时延需要实测数据。[剧本与验收条件](docs/interaction-scripts.md) · [交互运行机制](docs/interaction-runtime.md)
+
+## 换成 OpenAI 模型
+
+```sh
+python3 scripts/run_model.py --case 7 --seed 7 --output runs/my-task-07.json
+```
+
+终端会隐藏输入 API key，也可使用环境变量 `OPENAI_API_KEY`。一次运行按乘员轮次调用模型，生成的 JSON 可在同一回放页打开。仓库附两份完整实测报告，各有 5 轮真实决策，覆盖多余工具调用和跨批次指代错误。[实测记录与复现方法](docs/model-agent.md) · [TASK-07 报告](examples/reports/task-07-openai.json) · [TASK-08 报告](examples/reports/task-08-openai.json)
 
 ## 保存和交接证据
 
@@ -63,6 +76,6 @@ python3 -m unittest discover
 python3 -m cabin.matrix --check
 ```
 
-第一条命令用内置助手 `outdoors` 跑八个剧本各 20 个种子（0–19），再用 `premature` 运行两个反例。预期 160 份基线报告通过，TASK-07 的越界取消与 TASK-08 对未播片名的引用各被检出，归档逐份重放一致。[复现脚本](scripts/verify_interactions.py)
+第一条命令用规则助手 `outdoors` 跑八个剧本各 20 个种子（0–19），得到 160 份通过且可重放的报告。按「步骤、选项、虚拟时刻」去重，共 26 条输入轨迹，脚本逐案输出计数。另有两个故障对照和七个时序边界探针。导航取消晚到 2 个虚拟毫秒就可能错过窗口，播报打断相差 1 个虚拟毫秒可以落在不同的 PCM 帧上。[复现脚本](scripts/verify_interactions.py)
 
-完整单测覆盖 246 项。已安装 `mcp` 1.x 和 `jsonschema` 时会一并核验 SDK 与 Schema，缺少对应依赖时跳过这 3 项。浏览器验收使用 Playwright 和 Chromium，可从首页依次跑完八个剧本。[八任务浏览器验收脚本](tests/browser_interaction_runner.py) · [能力矩阵](docs/capability-matrix.md) · [MCP 接口](docs/mcp.md)
+单测覆盖工具授权、错误模型调用、实时与离线重放、播报游标和旧报告兼容性。已安装 `mcp` 1.x 和 `jsonschema` 时会一并核验 SDK 与 Schema，缺少对应依赖时跳过这 3 项。浏览器验收使用 Playwright 和 Chromium，可从首页依次跑完八个剧本。[八任务浏览器验收脚本](tests/browser_interaction_runner.py) · [能力矩阵](docs/capability-matrix.md) · [MCP 接口](docs/mcp.md)

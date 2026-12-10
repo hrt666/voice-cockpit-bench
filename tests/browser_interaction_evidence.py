@@ -131,6 +131,14 @@ def evidence(page, folder, origin):
     old = json.loads((ROOT / "tests/fixtures/replay-legacy-task-v1.json").read_text())
     card = import_report(page, folder, "archived", old)
     expect(card).to_contain_text("2 笔车机提交")
+    model = json.loads((ROOT / "examples/reports/task-07-openai.json").read_text())
+    card = import_report(page, folder, "openai-tools", model)
+    issue = card.locator("[data-check-id=model_calls]")
+    expect(issue).to_contain_text("task_status")
+    issue.get_by_role("button").last.click()
+    selected = page.locator("#timeline article").first.locator("[aria-current=true]")
+    expect(selected).to_contain_text("模型选择工具")
+    expect(selected).to_contain_text("place_sort")
 
 
 def main():

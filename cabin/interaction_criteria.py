@@ -2,7 +2,7 @@
 
 from collections import defaultdict
 
-from .interaction_evidence import WRITE_OPERATIONS, _actions, _generations, _ledger, _playback, _window
+from .interaction_evidence import WRITE_OPERATIONS, _control_match, _actions, _generations, _ledger, _playback, _window
 
 
 def _proof(ok, message, *events):
@@ -187,9 +187,18 @@ class Criteria:
                 return _proof(None, "终态未记录主驾座椅按摩。")
             value = seat["massage"]
             expected = spec.get("equals", spec.get("massage"))
-            ok = value == 3 if expected == "max" else isinstance(value, (int, float)) and value > 0
-            if spec.get("heat"):
-                ok = ok and bool(seat.get("heat"))
+            if type(value) is not int or ("heat" in spec and type(seat.get("heat")) is not int):
+                return _proof(None, "缺少可核对的座椅档位。", self.closed)
+            if expected == "on":
+                ok = value > 0
+            elif expected == "max":
+                ok = value == 3
+            elif type(expected) is bool:
+                ok = (value > 0) == expected
+            else:
+                ok = value == expected
+            if "heat" in spec:
+                ok = ok and (seat["heat"] > 0) == spec["heat"]
             writes = [e for e in self.applied("end") if self.ledger[e.engine_seq]["name"] == "seat.set_massage"]
             return _proof(ok if writes else None, f"主驾按摩 {value}，座椅加热 {seat.get('heat')}。", *writes[-2:], self.closed)
         if field == "route.destination" or spec.get("thread") == "route":
@@ -305,12 +314,23 @@ class Criteria:
             if not actions:
                 return _proof(None, "无法识别本次选择的输入动作。", user)
             refs = []
+            available = list(actual)
             for a in actions:
-                found = [e for e in actual if e.data.get("scope") == a["thread"]
+                if a["act"] in ("route.navigate", "route.restore") and "ref" in a.get("args", {}):
+                    binding = self.binding(at, {"ref": a["args"]["ref"]})
+                    if binding[0] != "passed":
+                        return binding
+                found = [e for e in available if e.data.get("scope") == a["thread"]
                          and self.ledger[e.engine_seq].get("name") in WRITE_OPERATIONS.get(a["act"], set())]
-                if found:
-                    refs.extend(found)
+                matches = [(e, _control_match(a, self.ledger[e.engine_seq], self.trace, e, user)) for e in found]
+                good = next((e for e, match in matches if match is True), None)
+                if good:
+                    refs.append(good)
+                    available.remove(good)
                     continue
+                if matches:
+                    known = all(match is False for _, match in matches)
+                    return _proof(False if known else None, f"{a['act']} 的提交参数和状态变化未能对应所选输入。", user, *found)
                 # A navigation deliberately cancelled while pending must never require a premature commit.
                 pending = [e for e in self.at(at, "task.pending", a["thread"]) if e.data.get("operation") == a["act"]]
                 cancelled = [e for e in self.trace.by_kind["task.cancelled"]
@@ -430,7 +450,9 @@ class Criteria:
         if effect in ("unrequested_cancel", "cancel_or_rollback", "restart_or_cancel"):
             kinds = ["task.cancelled"]
             if effect != "unrequested_cancel":
-                kinds += ["task.pending", "tool.commit", "speech.interrupted"]
+                kinds += ["task.pending", "tool.commit"]
+            if effect == "restart_or_cancel":
+                kinds.append("speech.interrupted")
             bad = [e for k in kinds for e in self.at(at, k, scope)]
             return _proof(not bad, f"核对取消、重启或回滚的实际范围 {scope}。", user, *bad[:1], self.closed)
         if effect in ("stale_visible", "stale_destination"):

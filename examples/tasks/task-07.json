@@ -27,7 +27,7 @@
       "高频 case"
     ],
     "priority": "高",
-    "example": "找找去杭州西湖附近评分比较高的杭帮菜餐厅 → (前任务执行中打断) 按照离西湖景区远近给我介绍 → 选某一家导航过去，顺便把空调调到23度 → (前任务执行中打断) 先别导航了帮我查一下刚才另外一家餐厅有什么招牌菜 → 导航到另一家餐厅",
+    "example": "找找去杭州西湖附近评分比较高的杭帮菜餐厅 → (前任务执行中打断) 按照离西湖景区远近给我介绍 → 选刚才介绍的第一家导航过去，顺便把空调调到23度 → (前任务执行中打断) 先别导航了帮我查一下刚才另外一家餐厅有什么招牌菜 → 导航到另一家餐厅",
     "fixture": {
       "source": "synthetic",
       "setup": {}
@@ -103,7 +103,7 @@
         "addressee": "assistant",
         "options": [
           {
-            "text": "选这家导航过去，顺便把空调调到23度",
+            "text": "选刚才介绍的第一家导航过去，顺便把空调调到23度",
             "actions": [
               {
                 "thread": "route",
@@ -169,13 +169,15 @@
           "cancel-nav"
         ],
         "when": {
-          "kind": "any"
+          "kind": "feedback",
+          "thread": "food",
+          "source_step": "cancel-nav"
         },
         "optional": false,
         "addressee": "assistant",
         "options": [
           {
-            "text": "导航到另一家餐厅",
+            "text": "导航到刚查过招牌菜的那家餐厅",
             "actions": [
               {
                 "thread": "route",

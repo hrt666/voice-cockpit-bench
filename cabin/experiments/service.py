@@ -121,7 +121,7 @@ def execute_text(report, trace, providers):
                           score=score)
 
 
-def execute_interaction(report, trace):
+def execute_interaction(report, trace, policy=None):
     from ..interaction import run_interaction
 
     config = report["config"]
@@ -136,7 +136,7 @@ def execute_interaction(report, trace):
 
     outcome = run_interaction(config["scenario"]["script"], user=config["user"]["spec"],
                               assistant=config["assistant"]["id"], observe=observe,
-                              offset=len(trace.rows), collect=report.update)
+                              offset=len(trace.rows), collect=report.update, policy=policy)
     if outcome["unmet_steps"]:
         missing(report, "interaction.steps", "未出现可执行窗口：" + "、".join(outcome["unmet_steps"]))
     try:
@@ -160,7 +160,7 @@ def guarded_provider(provider):
     return Provider(provider.label, decide, provider.config_sha256)
 
 
-def execute(config, pcm, batch_id, providers):
+def execute(config, pcm, batch_id, providers, *, interaction_policy=None):
     audio = pcm is not None
     user = config["user"]
     if audio:
@@ -184,7 +184,7 @@ def execute(config, pcm, batch_id, providers):
         if audio:
             execute_audio(report, pcm, trace)
         elif "interaction" in (config["scenario"].get("script") or {}):
-            execute_interaction(report, trace)
+            execute_interaction(report, trace, interaction_policy)
         else:
             execute_text(report, trace, providers)
     except Exception as exc:
@@ -192,7 +192,10 @@ def execute(config, pcm, batch_id, providers):
         # Exception text may contain adapter internals; only its type crosses the report boundary.
         report["execution"]["status"] = "failed"
         stage = trace.rows[-1]["stage"] if trace.rows else "runner"
-        report["errors"].append({"stage": stage, "code": "runner_error", "message": "运行器未完成（" + type(exc).__name__ + "）"})
+        from ..interaction.openai_agent import ProviderError
+        diagnostic = str(exc) if isinstance(exc, ProviderError) else "运行器未完成（" + type(exc).__name__ + "）"
+        report["errors"].append({"stage": stage, "code": "provider_error" if isinstance(exc, ProviderError) else "runner_error",
+                                 "message": diagnostic})
         missing(report, "runner.result", "运行器未返回完整证据，缺失的提交记录和评分均未知")
     trace.add("runner." + ("failed" if report["errors"] else "finished"), "runner", {})
     report["execution"]["duration_ms"] = trace.elapsed()

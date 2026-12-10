@@ -167,6 +167,15 @@ def validate_intent(intent, sources, threads, setup):
     choice(intent["addressee"], ADDRESSEES, key + ".addressee")
     when = intent["when"]
     fields = ("kind",) if isinstance(when, dict) and when.get("kind") == "any" else ("kind", "thread")
+    if isinstance(when, dict) and "min_items" in when and when.get("kind") == "feedback":
+        fields = (*fields, "min_items")
+        integer(when["min_items"], 1, 12, key + ".when.min_items")
+    if isinstance(when, dict) and "source_step" in when and when.get("kind") == "feedback":
+        fields = (*fields, "source_step")
+        choice(when["source_step"], sources, key + ".when.source_step")
+    if isinstance(when, dict) and "reaction_ms" in when and when.get("kind") in ("task_active", "playback_active"):
+        fields = (*fields, "reaction_ms")
+        integer(when["reaction_ms"], 0, 1000, key + ".when.reaction_ms")
     object_fields(when, fields, key + ".when")
     choice(when["kind"], WINDOWS, key + ".when.kind")
     if "thread" in when:
@@ -195,6 +204,8 @@ def validate_intent(intent, sources, threads, setup):
                 choice(args["field"], ("synopsis",), at + ".args.field")
             elif act == "task.cancel" and "scope" in args:
                 choice(args["scope"], ("navigation_only", "current_search"), at + ".args.scope")
+            elif act == "media.volume" and "change" in args:
+                choice(args["change"], ("up", "down"), at + ".args.change")
             elif act == "map.view" and "view" in args:
                 choice(args["view"], ("overview", "zoom_in"), at + ".args.view")
             elif act == "seat.massage" and "level" in args:
