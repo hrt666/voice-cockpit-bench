@@ -1,7 +1,33 @@
 """Values crossing the passenger, assistant and experiment boundaries."""
 
+import re
 from dataclasses import dataclass
 from typing import Callable, Protocol
+
+
+_RESTROOM = r"(?:厕所|卫生间|洗手间)"
+_NEED = rf"我?(?:想|要|得)(?:去上|上|去)(?:个|趟)?{_RESTROOM}"
+_PULL_OVER = r"(?:帮我|麻烦)?(?:前面|路上|中途)?(?:找个地方|找个地儿|找个服务区|找个休息区)?停(?:一下|一停|一会儿?)(?:吧|呗)?"
+_FACILITY = rf"(?:{_RESTROOM}|(?:能上{_RESTROOM}|有{_RESTROOM})的地(?:方|儿))"
+STOP_REQUESTS = (
+    (rf"{_NEED}[，,]{_PULL_OVER}|{_PULL_OVER}[，,]{_NEED}", "卫生间"),
+    (rf"(?:有点急[，,])?(?:前面|路上|顺路)?(?:帮我|麻烦)?找个{_FACILITY}停(?:一下|一会儿?)(?:吧|呗)?", "卫生间"),
+    (rf"路上停一下就(?:好|行)[，,]上完{_RESTROOM}(?:接着|再)走", "卫生间"),
+    (r"(?:(?:电只剩\d{1,3}%了|电量?不多了)[，,])?(?:路上|前面|顺路|先)?(?:帮我)?找个充电站停(?:一下|一会儿?)(?:吧|呗)?(?:[，,]我怕电不够)?", "充电站"),
+    # Commands accepted by earlier versions of the manual input / replay workbench.
+    (r"(?:我临时想上厕所[，,])?请?把沿途有卫生间的地方加成经停(?:[，,]终点不变)?", "卫生间"),
+    (r"(?:只剩\d{1,3}%电了[，,]帮我规划补能[，,])?请?把沿途充电站加成经停", "充电站"),
+)
+
+
+def requested_stop(text):
+    """A mention, question or refusal alone does not authorize a route edit."""
+    phrase = text.strip().rstrip("。！？!?")
+    phrase = re.sub(r"^(?:嗯|劳驾)[，,]\s*", "", phrase).removeprefix("我还没看到刚才要的结果。")
+    for pattern, facility in STOP_REQUESTS:
+        if re.fullmatch(pattern, phrase):
+            return facility
+    return None
 
 
 @dataclass(frozen=True)

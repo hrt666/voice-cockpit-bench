@@ -3,7 +3,7 @@
 import re
 from dataclasses import asdict, replace
 
-from ..journey.dialogue import Move
+from ..journey.dialogue import Move, requested_stop
 from ..tasks.schema import ENDINGS, choice, object_fields, string
 
 # First match wins, in the same order in the workbench and the renderer.
@@ -24,14 +24,15 @@ SPOKEN_ACTS = (
     (r"(?:请)?把主驾空调设成(\d{1,2}(?:\.\d{1,2})?)度", "climate", None),
     (r"(?:请)?(?:放点音乐吧?|播放音乐|放首歌)|我想听歌", "music", None),
     (r"帮我给小林打个电话|请给小林打电话", "phone", "小林"),
-    (r"(?:请)?把沿途有卫生间的地方加成经停", "stop", "卫生间"),
-    (r"(?:请)?把沿途充电站加成经停", "stop", "充电站"),
     (r"【([^【】]+)】(?:有什么好玩的|能不能住)(?:[？?]能不能住)?", "details", None),
 )
 
 
 def spoken_move(text, dash):
     string(text, "text", 4096)
+    facility = requested_stop(text)
+    if facility:
+        return Move(text, "stop", facility)
     phrase = text.strip().rstrip("。！？!?")
     for pattern, act, target in SPOKEN_ACTS:
         match = re.fullmatch(pattern, phrase)
@@ -90,10 +91,14 @@ def style_text(style, move):
     if register == "礼貌":
         return replace(move, text="劳驾，" + move.text)
     if register == "口语":
+        if move.act == "stop":
+            return replace(move, text=re.sub(r"吧。$", "呗。", move.text))
         return replace(move, text="嗯，" + move.text)
     if register == "简洁":
         text = move.text.removeprefix("我现在觉得")
-        for opening in ("路程过半了，", "等人的时候，", "我这边有点热，", "我临时想上厕所，"):
+        if move.act == "stop":
+            text = text.replace("，前面找个地方停一下吧。", "，路上停一下。")
+        for opening in ("路程过半了，", "等人的时候，", "我这边有点热，"):
             text = text.removeprefix(opening)
         return replace(move, text=text)
     return move

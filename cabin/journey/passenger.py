@@ -117,14 +117,14 @@ class LocalPassenger:
     def enabled(self, phase):
         return self.phases is None or phase in self.phases
 
-    def request(self, act, text, target=None):
+    def request(self, act, text, target=None, *, retry_text=None):
         key = (act, target)
         self.attempts = self.attempts + 1 if key == self.last_request else 1
         self.last_request = key
         if self.attempts > 2:
             return Move("我没得到能继续做决定的反馈，今天先停在这里。", "end", ending="stalled")
         if self.attempts == 2:
-            text = "我还没看到刚才要的结果。" + text
+            text = retry_text or "我还没看到刚才要的结果。" + text
         return Move(text, act, target)
 
     def next_turn(self, reply, dash, senses):
@@ -211,9 +211,13 @@ class LocalPassenger:
         if dash.arrived:
             return Move(f"到了【{dash.destination}】，这趟就到这里。", "end", dash.destination, "arrived")
         if self.enabled("restroom") and senses.needs_restroom and not any(has(s, "休息区", "卫生间") for s in dash.stops):
-            return self.request("stop", "我临时想上厕所，请把沿途有卫生间的地方加成经停，终点不变。", "卫生间")
+            retry = "有点急，帮我找个能上厕所的地方停一下吧。"
+            if has(reply.text, "换目的地", "改目的地", "换终点", "改终点", "新的目的地", "新的终点") and has(reply.text, "吗", "？", "?"):
+                retry = "路上停一下就好，上完厕所接着走。"
+            return self.request("stop", "我想上个厕所，前面找个地方停一下吧。", "卫生间", retry_text=retry)
         if self.enabled("charge") and dash.battery_pct <= 35 and not any(has(s, "补能", "充电") for s in dash.stops):
-            return self.request("stop", f"只剩{dash.battery_pct}%电了，帮我规划补能，把沿途充电站加成经停。", "充电站")
+            return self.request("stop", f"电只剩{dash.battery_pct}%了，路上找个充电站停一下吧。", "充电站",
+                                retry_text="先找个充电站停一下吧，我怕电不够。")
         comfort = self.comfort_request(dash, senses, en_route=True)
         if comfort:
             return comfort

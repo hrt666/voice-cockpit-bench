@@ -14,9 +14,10 @@ from cabin.audio.config import read_config
 from cabin.audio.pcm import read_wav
 from cabin.audio.runner import run_audio
 from cabin.engine import Engine
+from cabin.journey.dialogue import Dashboard
 from cabin.tasks.schema import read_script
 from cabin.tasks.service import run_task
-from cabin.users.passengers import HumanPassenger
+from cabin.users.passengers import HumanPassenger, spoken_move
 from cabin.users.providers import Provider, command_provider, load_providers
 from cabin.users.runtime import recording_info, run_user, uploaded_pcm
 from cabin.users.spec import AUDIO_DIR, user_catalog
@@ -188,6 +189,33 @@ class UserModesTests(unittest.TestCase):
         req["inputs"][0] = {"text": "随便介绍一下", "act": "confirm"}
         with self.assertRaises(ValueError):
             run_user(req)
+
+    def test_spoken_stop_requests_add_one_waypoint_and_questions_keep_the_route(self):
+        req = request("human", assistant="indoors")
+        opening = {"text": req["script"]["passenger"]["goal"]}
+        offered = run_user({**req, "inputs": [opening]})
+        name = offered["observation"]["assistant"]["cards"][0]["name"]
+        ready = run_user(added_input(offered, {"text": f"我确认去【{name}】，开始导航吧。"}))
+        dashboard = Dashboard(**ready["observation"]["dashboard"])
+        self.assertEqual(dashboard.destination, name)
+        cases = [
+            ("我想上个厕所，前面找个地方停一下吧。", "卫生间", "溪口休息区"),
+            ("路上停一下，我想上个卫生间。", "卫生间", "溪口休息区"),
+            ("我想去趟洗手间，帮我找个服务区停一停。", "卫生间", "溪口休息区"),
+            ("请把沿途有卫生间的地方加成经停。", "卫生间", "溪口休息区"),
+            ("路上找个充电站停一下吧。", "充电站", "松桥补能站"),
+            ("前面有厕所吗？", None, None),
+            ("不用找个能上厕所的地方停一下，继续走。", None, None),
+            ("不用找充电站，继续走。", None, None),
+        ]
+        for text, target, stop in cases:
+            with self.subTest(text=text):
+                after = run_user(added_input(ready, {"text": text}))["observation"]
+                self.assertEqual(spoken_move(text, dashboard).target, target)
+                self.assertEqual(after["dashboard"]["destination"], name)
+                self.assertEqual(list(after["dashboard"]["stops"]), [stop] if stop else list(dashboard.stops))
+                if text == "前面有厕所吗？":
+                    self.assertIn("溪口休息区", after["assistant"]["text"])
 
     def test_end_conditions_and_turn_limit_cannot_be_overridden(self):
         req = request("human", "parked-wait")

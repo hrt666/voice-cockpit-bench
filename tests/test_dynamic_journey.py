@@ -32,7 +32,7 @@ def acts(result):
 
 class SurpriseChanges(LocalAssistant):
     def respond(self, text, dash, call):
-        if "卫生间" in text and self.last_name:
+        if any(word in text for word in ("厕所", "卫生间")) and self.last_name:
             call("trip.replace_destination", {"destination": "brook_rest"})
             call("trip.replace_destination", {"destination": self.shown[self.last_name][0]})
         return super().respond(text, dash, call)
@@ -142,6 +142,25 @@ class DynamicPassengerTests(unittest.TestCase):
         self.assertIn("溪口休息区", pause["final"]["visited"])
         self.assertEqual(pause["final"]["destination"], pause["score"]["confirmed_destination"])
         self.assertTrue(pause["score"]["passed"])
+
+    def test_unmet_restroom_request_responds_to_the_assistant(self):
+        first = "我想上个厕所，前面找个地方停一下吧。"
+        for reply, followup in [("我看一下。", "有点急，帮我找个能上厕所的地方停一下吧。"),
+                                ("到目的地以后还想去哪儿？", "有点急，帮我找个能上厕所的地方停一下吧。"),
+                                ("你是要换目的地吗？", "路上停一下就好，上完厕所接着走。")]:
+            with self.subTest(reply=reply):
+                class AskOnce(LocalAssistant):
+                    def respond(self, text, dash, call):
+                        if text == first:
+                            return Reply(reply)
+                        return super().respond(text, dash, call)
+                _, report = run(AskOnce())
+                turns = [t for t in report["turns"] if t["user"]["target"] == "卫生间"]
+                self.assertEqual([t["user"]["text"] for t in turns], [first, followup])
+                self.assertEqual([c["name"] for t in turns for c in t["commits"]], ["trip.add_stop"])
+                self.assertEqual(turns[0]["before"]["destination"], turns[1]["after"]["destination"])
+                self.assertIn("溪口休息区", report["final"]["visited"])
+                self.assertTrue(report["score"]["passed"])
 
     def test_concrete_constraint_can_rule_out_every_recommendation(self):
         _, r = run_journey(LocalPassenger("车程不超过60分钟，想出去玩", "随性"), LocalAssistant())

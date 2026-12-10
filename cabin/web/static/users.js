@@ -176,7 +176,7 @@ function showHuman(s) {
   conversation.scrollTop = conversation.scrollHeight;
   const examples = [s.script.passenger.goal, '请把主驾空调设成20度。', '放点音乐吧。', '帮我给小林打个电话。'];
   for (const name of names) examples.push('【' + name + '】有什么好玩的？能不能住？', '我确认去【' + name + '】，开始导航吧。');
-  if (d.destination) examples.push('请把沿途有卫生间的地方加成经停。', '请把沿途充电站加成经停。', '请暂停导航。', '请取消导航。');
+  if (d.destination) examples.push('我想上个厕所，前面找个地方停一下吧。', '路上找个充电站停一下吧。', '请暂停导航。', '请取消导航。');
   const menu = el('suggestion'); menu.textContent = ''; menu.add(new Option('选择一句填入输入框', ''));
   for (const value of examples) menu.add(new Option(value, value));
   const endings = catalog.policies[s.script.passenger.policy].endings;

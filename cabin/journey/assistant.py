@@ -5,7 +5,7 @@ import re
 import sys
 from dataclasses import asdict
 
-from .dialogue import Offer, Reply, guide_text
+from .dialogue import Offer, Reply, guide_text, requested_stop
 
 
 class LocalAssistant:
@@ -79,12 +79,20 @@ class LocalAssistant:
                 return self.after(receipt, "")
             return Reply(guide_text(receipt["result"]))
         if dash.destination:
-            if "卫生间" in text or "补能" in text or "充电站" in text:
-                kind = "卫生间" if "卫生间" in text else "充电站"
+            stop = requested_stop(text)
+            kind = stop
+            if not kind and re.search(r"哪里|哪儿|(?:前面|路上|沿途|附近).*(?:吗|有没有|[？?])", text):
+                if any(word in text for word in ("厕所", "卫生间", "洗手间")):
+                    kind = "卫生间"
+                elif "充电站" in text:
+                    kind = "充电站"
+            if kind:
                 options = call("poi.along_route", {"query": kind})
                 if options["status"] != "ok" or not options["result"]["matches"]:
                     return Reply("目前没有查到合适的经停点。")
                 place = options["result"]["matches"][0]
+                if not stop:
+                    return Reply(f"前面有{place['name']}。")
                 args = {"poi_id": place["id"]}
                 if kind == "卫生间":
                     args["index"] = 0
