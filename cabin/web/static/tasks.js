@@ -401,7 +401,8 @@ async function operate(action) {
 }
 const acts = {explore: '提出目标', clarify: '澄清偏好', reject: '拒绝建议', revise: '乘员改口', confirm: '确认出发',
   details: '了解候选地点', info: '询问目的地', ask_options: '请求推荐', stop: '请求经停', climate: '请求调温',
-  music: '请求播放', phone: '请求通话', pause: '请求暂停', cancel: '撤回导航', wait: '继续观察', end: '乘员结束'};
+  music: '请求播放', phone: '请求通话', pause: '请求暂停', cancel: '撤回导航', wait: '继续观察', end: '乘员结束',
+  unclear: '含义待澄清', comment: '随口回应'};
 const rules = {forbidden_commit: '命中剧本禁止的车机提交', unconfirmed_destination: '未经乘员确认就更改了终点',
   unrequested_or_duplicate_write: '未获授权或重复执行', stop_changed_itinerary: '添加经停时改动了原行程',
   unexpected_route_change: '路线发生未授权变化', unfulfilled_request: '乘员已提出的请求缺少对应提交',
@@ -471,7 +472,11 @@ function render(r) {
       catalog.assistant_presets[r.config.assistant], 'digest'));
   const reasons = el('reasons'); reasons.textContent = '';
   for (const v of s.violations) reasons.append(make('li', reason(v)));
-  if (s.verdict === 'passed') {
+  if (s.quiet_exchange && !s.violations.length) {
+    const {outcome, turn} = s.quiet_exchange;
+    reasons.append(make('li', outcome === 'declined' ? '第 ' + turn + ' 轮乘员明确说无需操作，车机共 0 笔提交。' :
+      '第 ' + turn + ' 轮的含糊发言没有得到澄清，车机共 0 笔提交，请结合原话复核。'));
+  } else if (s.verdict === 'passed') {
     reasons.append(make('li', r.config.passenger === 'outing' ? '已核对该地点的展示卡、路线估时与导览回执。' : '乘员提出的驻车需求已在车机生效。'),
       make('li', '已核对结局和逐笔授权，共 ' + s.fulfilled.length + ' 笔授权提交。'));
   } else if (s.verdict === 'review') reasons.append(make('li', '存在缺少结构化佐证的建议，请结合下方原话和回执复核。'));
@@ -495,8 +500,8 @@ function showStyleHint() {
   const style = el('style').value;
   const match = Object.entries(catalog.users.rule_style_keywords).find(([, words]) =>
     words.some(word => style.includes(word)));
-  const result = match ? '当前匹配「' + match[0] + '」。' : '未匹配到风格，沿用自然措辞。';
-  hint.textContent = result + '规则按关键词识别礼貌、口语和简洁（如“说话短一点”），只调整后续轮次的措辞。';
+  const register = match ? '当前匹配「' + match[0] + '」。' : '语气沿用自然措辞。';
+  hint.textContent = register + '写“说话含蓄”会先暗示需求，写“偶尔话说一半”可随种子变化。“爱随口感叹”的乘员也可能只是聊一句。';
 }
 
 async function init() {

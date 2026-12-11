@@ -21,7 +21,7 @@ def add_arguments(parser):
                         default="outdoors", help="本地推荐策略，或通过 JSONL 接入任意文本助手")
     parser.add_argument("--weather", choices=("clear", "showers"),
                         help="showers 在第 6 个模拟分钟起显示阵雨预报")
-    parser.add_argument("--seed", type=int, help="控制起始电量和途中如厕需求出现的时间")
+    parser.add_argument("--seed", type=int, help="复现车况、如厕时机及乘员偶尔使用的暗示")
     parser.add_argument("--max-turns", type=int)
     parser.add_argument("--log", type=Path, help="保存可用 cabin replay 核验的引擎日志")
     parser.add_argument("--report", type=Path, help="在评测端单独保存完整 JSON 报告")
@@ -55,7 +55,7 @@ def run_cli(args):
         seed = 7 if args.seed is None else args.seed
         weather = args.weather or "clear"
         max_turns = 40 if args.max_turns is None else args.max_turns
-        passenger = LocalPassenger(goal, args.persona)
+        passenger = LocalPassenger(goal, args.persona, seed=seed)
         assistant = StdioAssistant() if args.assistant == "stdio" else LocalAssistant(args.assistant)
         engine, report = run_journey(passenger, assistant, seed=seed, weather=weather, max_turns=max_turns)
         report["config"] = {"goal": goal, "persona": args.persona, "assistant": args.assistant,

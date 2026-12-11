@@ -5,7 +5,7 @@ import re
 import sys
 from dataclasses import asdict
 
-from .dialogue import Offer, Reply, guide_text, requested_stop
+from .dialogue import CLARIFYING_REPLIES, Offer, Reply, guide_text, plain_words, requested_stop
 
 
 class LocalAssistant:
@@ -59,6 +59,11 @@ class LocalAssistant:
         return Reply("按刚才说的限制，暂时没有其他合适的地方。")
 
     def respond(self, text, dash, call):
+        words = plain_words(text)
+        if words in CLARIFYING_REPLIES:
+            return Reply(CLARIFYING_REPLIES[words])
+        if words == "不用，我就随口一说":
+            return Reply("好。")
         names = re.findall(r"【([^】]+)】", text)
         name = names[-1] if names else dash.destination
         if "暂停导航" in text:

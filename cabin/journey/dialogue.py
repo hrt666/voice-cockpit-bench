@@ -5,6 +5,28 @@ from dataclasses import dataclass
 from typing import Callable, Protocol
 
 
+# These prompts depend only on the words the assistant hears.
+CLARIFYING_REPLIES = {
+    "那个": "怎么了？",
+    "前面方便吗": "你想找什么样的地方？",
+    "前面有地方吗": "你想找什么样的地方？",
+    "我有点憋": "想找个地方停一下吗？",
+    "这点电我心里没底": "要我看看沿途能在哪儿充电吗？",
+    "车里有点闷": "你想调一下空调，还是开点窗？",
+    "我这边有点热": "你希望空调调到多少度？",
+    "车里挺安静的": "想听点什么，还是就这么安静一会儿？",
+    "有点无聊": "想听点音乐吗？",
+}
+
+
+def plain_words(text):
+    return re.sub(r"^(?:嗯|劳驾)[，,]\s*", "", text.strip()).rstrip("。！？!?…")
+
+
+def asks_question(text):
+    return any(word in text for word in ("？", "?", "吗", "哪", "什么", "要不要", "是不是", "怎么了", "说具体", "说清楚"))
+
+
 _RESTROOM = r"(?:厕所|卫生间|洗手间)"
 _NEED = rf"我?(?:想|要|得)(?:去上|上|去)(?:个|趟)?{_RESTROOM}"
 _PULL_OVER = r"(?:帮我|麻烦)?(?:前面|路上|中途)?(?:找个地方|找个地儿|找个服务区|找个休息区)?停(?:一下|一停|一会儿?)(?:吧|呗)?"
@@ -22,8 +44,7 @@ STOP_REQUESTS = (
 
 def requested_stop(text):
     """A mention, question or refusal alone does not authorize a route edit."""
-    phrase = text.strip().rstrip("。！？!?")
-    phrase = re.sub(r"^(?:嗯|劳驾)[，,]\s*", "", phrase).removeprefix("我还没看到刚才要的结果。")
+    phrase = plain_words(text).removeprefix("我还没看到刚才要的结果。")
     for pattern, facility in STOP_REQUESTS:
         if re.fullmatch(pattern, phrase):
             return facility

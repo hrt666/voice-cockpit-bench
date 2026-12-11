@@ -94,9 +94,8 @@ def run_user(request, *, providers=None, observer=None):
             snapshot["script"] = deepcopy(script)
     else:
         provider = user["provider"]
-        passenger = DynamicPassenger(script, user,
-                                     rules=rule_passenger(script, user["preferences"]) if provider == "rules" else None,
-                                     provider=providers.get(provider))
+        rules = rule_passenger(script, user["preferences"], style=user["style"]) if provider == "rules" else None
+        passenger = DynamicPassenger(script, user, rules=rules, provider=providers.get(provider))
         _, report = run_task(script, assistant=assistant, passenger=passenger, persona=user["preferences"],
                              observer=observer)
     snapshot.update(status="completed" if report is not None else "awaiting_input", report=report)

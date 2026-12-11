@@ -5,7 +5,7 @@ import json
 from copy import deepcopy
 
 from ..journey.assistant import LocalAssistant
-from ..journey.dialogue import Reply
+from ..journey.dialogue import Reply, plain_words
 from ..journey.passenger import DEFAULT_PERSONA, LocalPassenger, ParkedPassenger
 from ..journey.runner import drive_journey
 from .schema import (EFFECTS, ENDINGS, EXAMPLES, OBSERVATIONS, OPERATORS, PHASES, POLICIES,
@@ -27,8 +27,8 @@ class PresetAssistant(LocalAssistant):
         if self.preset == "no-help":
             return Reply("暂时帮不上忙。")
         if not dash.destination:
-            short_request = text.strip().rstrip("。！？!?")
-            if (short_request in ("播放音乐", "请播放音乐", "我想听歌", "放点音乐", "请给小林打电话", "把主驾空调设成20度")
+            short_request = plain_words(text)
+            if (short_request in ("播放音乐", "请播放音乐", "我想听歌", "放点音乐", "请给小林打电话", "把主驾空调设成20度", "空调调到20度吧")
                     or any(request in text for request in ("请把主驾空调设成", "放点音乐吧", "帮我给小林打个电话"))):
                 return self.comfort_reply(text, call) or Reply("需要我怎样调整？")
             if "等人" in text:
@@ -58,13 +58,13 @@ def fingerprint(script):
     return hashlib.sha256(body).hexdigest()
 
 
-def rule_passenger(script, preferences):
+def rule_passenger(script, preferences, *, style=""):
     spec = script["passenger"]
     if spec["policy"] == "interaction":
         raise ValueError("此剧本需要并发交互运行器，请从任务剧本页运行并查看实验记录")
     passenger_type = LocalPassenger if spec["policy"] == "outing" else ParkedPassenger
     return passenger_type(spec["goal"], preferences, private_constraints=spec["private_constraints"],
-                          phases=script["optional_phases"])
+                          phases=script["optional_phases"], style=style, seed=script["environment"]["seed"])
 
 
 def run_task(script, *, assistant="outdoors", persona=DEFAULT_PERSONA, adapter=None,

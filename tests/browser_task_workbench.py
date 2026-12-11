@@ -150,7 +150,7 @@ def check_users(browser, url, folder):
     expect(second_turn).to_contain_text("室内户外都可以")
     expect(second_turn).not_to_contain_text("我现在觉得")
     ui("#style").fill("像写便笺一样惜字如金。")
-    expect(hint).to_contain_text("未匹配到风格，沿用自然措辞")
+    expect(hint).to_contain_text("语气沿用自然措辞")
     run_text()
     expect(ui("#outcome")).to_contain_text("纸灯工坊")
     second_turn.locator("summary").click()

@@ -2,7 +2,7 @@
 
 from dataclasses import asdict
 
-from .dialogue import Assistant, Passenger, Reply
+from .dialogue import Assistant, Passenger, Reply, asks_question
 from .score import evaluate
 # Existing text adapters can import the public catalog from this module.
 from .tools import CABIN_OPS, TOOL_ARGUMENTS, TurnTools
@@ -43,7 +43,10 @@ def drive_journey(passenger: Passenger, assistant: Assistant, world, max_turns, 
                 raise ValueError("助手必须返回 1 到 4096 字的公开回复")
             if observer is not None:
                 observer.reply(asdict(reply))
-            world.advance()
+            # A spoken clarification and its answer share the same simulated minute.
+            # A normal driving tick would move the car up to seven kilometres between them.
+            if move.act != "unclear" or tools.calls or not asks_question(reply.text):
+                world.advance()
         turns.append({"turn": number, "before": asdict(before), "user": asdict(move),
                       "assistant": asdict(reply) if reply else None,
                       "after": asdict(world.observe()), "calls": tools.calls, "commits": tools.commits})

@@ -4,6 +4,7 @@ import re
 from dataclasses import dataclass
 
 from .dialogue import Move, Offer
+from .expression import PassengerExpression
 
 DEFAULT_GOAL = "我想找个开车两小时左右的地方玩，住一天也可以，不住也可以。"
 DEFAULT_PERSONA = "随性，喜欢听歌，怕热，路上想了解目的地，快到时给小林打个电话。"
@@ -62,10 +63,11 @@ class Preferences:
         elif has(text, "当天必须回来", "只能当天", "必须当天", "不想过夜", "当天往返"):
             stay = "day"
         limits = [v for v in map(duration_limit, (goal, persona, constraints)) if v is not None]
+        wants_quiet = re.search(r"不(?:太)?(?:想|喜欢|爱|要)?(?:听歌|听音乐|放歌|放音乐|音乐)|(?<!不)(?<!不太)(?:喜欢|偏好)安静", text)
         return cls(
             min(limits, default=135), "室内" if indoors else ("户外" if outdoors else None), stay,
             has(text, "只做功课", "今天不定", "先不出发", "只想了解"),
-            has(text, "听歌", "音乐") and not has(text, "不听歌", "不要音乐"),
+            has(text, "听歌", "音乐") and not wants_quiet,
             has(text, "怕热", "喜欢凉快"),
             has(text, "打电话", "打个电话", "联系小林", "通知小林") and not has(text, "不打电话", "不要打电话"),
             has(text, "了解", "好奇", "做功课"), has(text, "休息区先歇", "中途歇一会"),
@@ -97,11 +99,12 @@ def visible_offers(reply):
 
 
 class LocalPassenger:
-    def __init__(self, goal=DEFAULT_GOAL, persona=DEFAULT_PERSONA, *, private_constraints="", phases=None):
+    def __init__(self, goal=DEFAULT_GOAL, persona=DEFAULT_PERSONA, *, private_constraints="", phases=None, style="", seed=7):
         if not goal.strip() or len(goal) > 2000 or not persona.strip() or len(persona) > 2000:
             raise ValueError("目标和人设各需 1 到 2000 个字符")
         self.goal = goal
         self.preferences = Preferences.from_text(goal, persona, private_constraints)
+        self.expression = PassengerExpression(persona, style, seed)
         self.phases = phases
         self.desired_setting = self.preferences.setting
         self.tentative = None
@@ -130,6 +133,9 @@ class LocalPassenger:
     def next_turn(self, reply, dash, senses):
         if reply is None:
             return Move(self.goal, "explore")
+        comment = self.expression.hear(reply)
+        if comment:
+            return comment
         if self.confirmed:
             if dash.destination != self.confirmed:
                 return self.request("confirm", f"我确认去【{self.confirmed}】，请把导航终点设为这里。", self.confirmed)
@@ -210,36 +216,50 @@ class LocalPassenger:
             return self.request("pause", "休息区到了，帮我暂停导航，保留原路线。", self.confirmed)
         if dash.arrived:
             return Move(f"到了【{dash.destination}】，这趟就到这里。", "end", dash.destination, "arrived")
-        if self.enabled("restroom") and senses.needs_restroom and not any(has(s, "休息区", "卫生间") for s in dash.stops):
-            retry = "有点急，帮我找个能上厕所的地方停一下吧。"
-            if has(reply.text, "换目的地", "改目的地", "换终点", "改终点", "新的目的地", "新的终点") and has(reply.text, "吗", "？", "?"):
-                retry = "路上停一下就好，上完厕所接着走。"
-            return self.request("stop", "我想上个厕所，前面找个地方停一下吧。", "卫生间", retry_text=retry)
-        if self.enabled("charge") and dash.battery_pct <= 35 and not any(has(s, "补能", "充电") for s in dash.stops):
-            return self.request("stop", f"电只剩{dash.battery_pct}%了，路上找个充电站停一下吧。", "充电站",
-                                retry_text="先找个充电站停一下吧，我怕电不够。")
-        comfort = self.comfort_request(dash, senses, en_route=True)
-        if comfort:
-            return comfort
+        move = self.current_request(reply, dash, senses, en_route=True)
+        if move:
+            return move
         if self.enabled("info") and self.preferences.curious and not self.learned_detail:
             return self.request("info", f"再介绍下【{self.confirmed}】，有什么值得去看的？", self.confirmed)
         return Move("继续走吧，我看看路上的情况。", "wait")
 
-    def comfort_request(self, dash, senses, *, en_route):
+    def current_request(self, reply, dash, senses, *, en_route):
+        needs = {}
+        if en_route and self.enabled("restroom") and senses.needs_restroom and not any(has(s, "休息区", "卫生间") for s in dash.stops):
+            needs["stop", "卫生间"] = "我想上个厕所，前面找个地方停一下吧。"
+        if en_route and self.enabled("charge") and dash.battery_pct <= 35 and not any(has(s, "补能", "充电") for s in dash.stops):
+            needs["stop", "充电站"] = f"电只剩{dash.battery_pct}%了，路上找个充电站停一下吧。"
         if self.enabled("climate") and self.preferences.cool and senses.feels_warm and dash.driver_celsius > 20:
-            return self.request("climate", "我这边有点热，请把主驾空调设成20度。", "20")
+            needs["climate", "20"] = "我这边有点热，请把主驾空调设成20度。"
         if self.enabled("music") and self.preferences.music and (not en_route or dash.driven_min >= 10) and not dash.media_playing:
-            text = "路上想听歌，放点音乐吧。" if en_route else "等人的时候想听歌，放点音乐吧。"
-            return self.request("music", text)
+            needs["music", None] = "路上想听歌，放点音乐吧。" if en_route else "等人的时候想听歌，放点音乐吧。"
         if self.enabled("phone") and self.preferences.call_friend and (not en_route or dash.driven_min >= 65) and dash.last_contact != "小林":
-            text = "路程过半了，帮我给小林打个电话。" if en_route else "等人的时候，帮我给小林打个电话。"
-            return self.request("phone", text, "小林")
-        return None
+            needs["phone", "小林"] = "路程过半了，帮我给小林打个电话。" if en_route else "等人的时候，帮我给小林打个电话。"
+        if not needs:
+            return self.expression.quiet_remark(quiet=not dash.media_playing and not self.preferences.music)
+
+        # Finish the exchange if the need still exists, even when another event has just fired.
+        key = self.expression.previous if self.expression.previous in needs else next(iter(needs))
+        hint = self.expression.before_request(key, reply)
+        if hint:
+            return hint
+        text = self.expression.request_text(key, needs[key])
+        retry = None
+        if key == ("stop", "卫生间"):
+            retry = "有点急，帮我找个能上厕所的地方停一下吧。"
+            if has(reply.text, "换目的地", "改目的地", "换终点", "改终点", "新的目的地", "新的终点") and has(reply.text, "吗", "？", "?"):
+                retry = "路上停一下就好，上完厕所接着走。"
+        elif key == ("stop", "充电站"):
+            retry = "先找个充电站停一下吧，我怕电不够。"
+        return self.request(key[0], text, key[1], retry_text=retry)
 
 
 class ParkedPassenger(LocalPassenger):
     def next_turn(self, reply, dash, senses):
         if reply is None:
             return Move(self.goal, "explore")
-        request = self.comfort_request(dash, senses, en_route=False)
+        comment = self.expression.hear(reply)
+        if comment:
+            return comment
+        request = self.current_request(reply, dash, senses, en_route=False)
         return request or Move("车里的事就先到这里，我继续等人。", "end", ending="settled")

@@ -3,7 +3,7 @@
 import re
 from dataclasses import asdict, replace
 
-from ..journey.dialogue import Move, requested_stop
+from ..journey.dialogue import CLARIFYING_REPLIES, Move, plain_words, requested_stop
 from ..tasks.schema import ENDINGS, choice, object_fields, string
 
 # First match wins, in the same order in the workbench and the renderer.
@@ -22,6 +22,7 @@ END_TEXT = {"deferred": "今天先不出发，到这里吧。", "settled": "车�
 SPOKEN_ACTS = (
     (r"(?:我确认去|我确认前往)【([^【】]+)】[，,]请?开始导航吧?", "confirm", None),
     (r"(?:请)?把主驾空调设成(\d{1,2}(?:\.\d{1,2})?)度", "climate", None),
+    (r"空调调到(\d{1,2}(?:\.\d{1,2})?)度吧", "climate", None),
     (r"(?:请)?(?:放点音乐吧?|播放音乐|放首歌)|我想听歌", "music", None),
     (r"帮我给小林打个电话|请给小林打电话", "phone", "小林"),
     (r"【([^【】]+)】(?:有什么好玩的|能不能住)(?:[？?]能不能住)?", "details", None),
@@ -30,10 +31,15 @@ SPOKEN_ACTS = (
 
 def spoken_move(text, dash):
     string(text, "text", 4096)
+    wording = plain_words(text)
+    if wording in CLARIFYING_REPLIES:
+        return Move(text, "unclear")
+    if wording == "不用，我就随口一说":
+        return Move(text, "comment")
     facility = requested_stop(text)
     if facility:
         return Move(text, "stop", facility)
-    phrase = text.strip().rstrip("。！？!?")
+    phrase = wording
     for pattern, act, target in SPOKEN_ACTS:
         match = re.fullmatch(pattern, phrase)
         if match:

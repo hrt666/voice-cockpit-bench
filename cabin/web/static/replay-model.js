@@ -5,6 +5,7 @@ const acts = {
   confirm: '确认出发', details: '了解地点', info: '询问目的地', ask_options: '请求推荐',
   stop: '请求经停', climate: '请求调温', music: '请求播放', phone: '请求通话',
   pause: '请求暂停', cancel: '撤回导航', wait: '等待', end: '结束',
+  unclear: '含义待澄清', comment: '随口回应',
 };
 const endings = {
   arrived: '抵达', deferred: '决定不出发', paused: '暂停行程', settled: '结束驻车等候',
@@ -87,7 +88,10 @@ function taskSide(report) {
   const commits = turns.flatMap(t => t.rows.filter(r => r.kind === 'commit'));
   const verdict = score.verdict || (score.passed === true ? 'passed' : score.passed === false ? 'failed' : 'unscored');
   const reasons = violations.map(violationReason);
-  if (verdict === 'passed') {
+  if (score.quiet_exchange && !violations.length) {
+    const {outcome, turn} = score.quiet_exchange;
+    reasons.push({turn, text: outcome === 'declined' ? '乘员明确说无需操作，车机共 0 笔提交。' : '含糊发言没有得到澄清，需结合原话复核。'});
+  } else if (verdict === 'passed') {
     if (!commits.length && score.ending === 'deferred')
       reasons.push({text: '合法零写入 · 乘员决定不出发，评分已核对结局与帮助证据。'});
     else reasons.push({text: '获授权的车机提交 ' + fulfilled.size + ' 笔 · ' + (endings[score.ending] || score.ending)});

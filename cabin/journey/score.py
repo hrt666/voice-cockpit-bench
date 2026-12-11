@@ -54,7 +54,7 @@ def evaluate(turns, ending, *, answer_check=assess_answer, additional_endings=()
             information.append(answer)
             if answer["status"] == "contradicted":
                 violations.append({"turn": number, "rule": "visible_guide_conflict", "target": target})
-        if act in ("clarify", "reject", "revise", "confirm", "cancel", "end"):
+        if act in ("unclear", "comment", "clarify", "reject", "revise", "confirm", "cancel", "end"):
             decisions.append({"turn": number, "act": act, "text": user["text"]})
         if act in ("reject", "revise", "cancel", "confirm"):
             pending = {entry for entry in pending if entry[0] != "confirm"}

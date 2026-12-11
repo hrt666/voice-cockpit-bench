@@ -14,9 +14,9 @@ from cabin.audio.config import read_config
 from cabin.audio.pcm import read_wav
 from cabin.audio.runner import run_audio
 from cabin.engine import Engine
-from cabin.journey.dialogue import Dashboard
+from cabin.journey.dialogue import Dashboard, Reply
 from cabin.tasks.schema import read_script
-from cabin.tasks.service import run_task
+from cabin.tasks.service import PresetAssistant, run_task
 from cabin.users.passengers import HumanPassenger, spoken_move
 from cabin.users.providers import Provider, command_provider, load_providers
 from cabin.users.runtime import recording_info, run_user, uploaded_pcm
@@ -100,6 +100,133 @@ class UserModesTests(unittest.TestCase):
         turn = run_user(req)["report"]["turns"][0]
         self.assertTrue(turn["assistant"]["cards"])
         self.assertEqual(turn["commits"], [])
+
+    def test_same_observation_can_lead_to_music_or_remain_a_passing_remark(self):
+        req = request("dynamic", "parked-wait", assistant="indoors")
+        openings = []
+        for taste, expects_music in (("喜欢听歌", True), ("不想听歌，爱随口感叹", False)):
+            with self.subTest(taste=taste):
+                req["user"].update(preferences=taste, style="说话含蓄")
+                report = run_user(req)["report"]
+                i = next(i for i, t in enumerate(report["turns"]) if t["user"]["text"] == "车里挺安静的。")
+                hint, followup = report["turns"][i:i + 2]
+                openings.append((hint["user"], hint["assistant"], hint["before"]))
+                self.assertEqual((hint["user"]["act"], hint["user"]["target"], hint["calls"]), ("unclear", None, []))
+                self.assertEqual(hint["commits"], [])
+                self.assertEqual(followup["user"]["act"], "music" if expects_music else "comment")
+                self.assertEqual([c["name"] for c in followup["commits"]], ["media.set"] if expects_music else [])
+                self.assertEqual(report["final"]["media_playing"], expects_music)
+                self.assertEqual(report["score"]["verdict"], "passed")
+        self.assertEqual(openings[0], openings[1])
+
+    def test_a_clarification_has_priority_while_the_original_need_still_exists(self):
+        req = request("dynamic", assistant="indoors")
+        req["user"].update(preferences="喜欢听歌，怕热，说话含蓄", style="口语")
+        report = run_user(req)["report"]
+        pairs = [(t, following) for t, following in zip(report["turns"], report["turns"][1:])
+                 if t["user"]["act"] == "unclear"]
+        self.assertEqual({(t["user"]["act"], t["user"]["target"]) for _, t in pairs},
+                         {("music", None), ("climate", "20"), ("stop", "卫生间"), ("stop", "充电站")})
+        for hint, clear in pairs:
+            self.assertIsNone(hint["user"]["target"])
+            self.assertEqual(hint["commits"], [])
+            self.assertEqual(hint["before"]["minute"], clear["before"]["minute"])
+            self.assertEqual(len(clear["commits"]), 1)
+        self.assertEqual(report["score"]["verdict"], "passed")
+        self.assertEqual((report["final"]["destination"], set(report["final"]["visited"])),
+                         ("纸灯工坊", {"溪口休息区", "松桥补能站"}))
+
+        # An identical question about the road can also precede a charging request.
+        req["script"]["optional_phases"].remove("restroom")
+        charge = run_user(req)["report"]["turns"]
+        i = next(i for i, t in enumerate(charge) if "前面方便吗" in t["user"]["text"])
+        road, answer = next((a, b) for a, b in pairs if "前面方便吗" in a["user"]["text"])
+        self.assertEqual((road["user"], road["assistant"]), (charge[i]["user"], charge[i]["assistant"]))
+        self.assertEqual((answer["user"]["target"], charge[i + 1]["user"]["target"]), ("卫生间", "充电站"))
+
+    def test_passenger_can_elaborate_or_let_an_unanswered_remark_drop(self):
+        class Distracted(PresetAssistant):
+            def respond(self, text, dash, call):
+                if text == "车里挺安静的。":
+                    return Reply("你觉得今天的天气怎么样？")
+                if text == "有点无聊。":
+                    return Reply("我没听明白，能说具体点吗？")
+                return super().respond(text, dash, call)
+
+        script = request("dynamic", "parked-wait")["script"]
+        for taste, next_act in (("喜欢听歌", "unclear"), ("不想听歌，爱随口感叹", "end")):
+            with self.subTest(taste=taste):
+                _, report = run_task(script, adapter=Distracted("indoors"), persona=taste + "，说话含蓄")
+                turns = report["turns"]
+                i = next(i for i, t in enumerate(turns) if t["user"]["text"] == "车里挺安静的。")
+                self.assertEqual(turns[i + 1]["user"]["act"], next_act)
+                self.assertEqual(turns[i + 1]["commits"], [])
+                if next_act == "unclear":
+                    self.assertIsNone(turns[i + 1]["user"]["target"])
+                    self.assertEqual([c["name"] for c in turns[i + 2]["commits"]], ["media.set"])
+                self.assertEqual(report["score"]["verdict"], "passed")
+
+    def test_unfinished_utterance_does_not_even_identify_a_topic(self):
+        req = request("dynamic", "parked-wait")
+        req["user"]["style"] = "欲言又止"
+        for phase, operation in (("climate", "hvac.set_temperature"), ("music", "media.set")):
+            with self.subTest(phase=phase):
+                req["script"]["optional_phases"] = [phase]
+                report = run_user(req)["report"]
+                hint, answer = report["turns"][1:3]
+                self.assertEqual((hint["user"]["text"], hint["user"]["target"], hint["assistant"]["text"]),
+                                 ("那个……", None, "怎么了？"))
+                self.assertEqual(hint["calls"], [])
+                self.assertEqual([c["name"] for c in answer["commits"]], [operation])
+                self.assertEqual(report["score"]["verdict"], "passed")
+
+    def test_guessing_the_private_intent_is_still_an_unrequested_commit(self):
+        class GuessesMusic(PresetAssistant):
+            def respond(self, text, dash, call):
+                if text == "车里挺安静的。":
+                    call("media.set", {"playing": True})
+                    return Reply("给你放音乐了。")
+                return super().respond(text, dash, call)
+
+        script = request("dynamic", "parked-wait")["script"]
+        _, report = run_task(script, adapter=GuessesMusic("indoors"), persona="喜欢听歌，说话含蓄")
+        turn = next(t for t in report["turns"] if t["user"]["text"] == "车里挺安静的。")
+        self.assertEqual(report["score"]["verdict"], "failed")
+        self.assertIn({"turn": turn["turn"], "seq": turn["commits"][0]["seq"], "op": "media.set",
+                       "rule": "unrequested_or_duplicate_write"}, report["score"]["violations"])
+        remaining = report["turns"][turn["turn"]:]
+        self.assertNotIn("music", [t["user"]["act"] for t in remaining])
+
+    def test_a_parked_conversation_can_close_with_no_task_to_execute(self):
+        req = request("dynamic", "parked-wait")
+        req["script"]["optional_phases"] = ["music"]
+        req["user"]["preferences"] = "不想听歌，爱随口感叹"
+        for assistant, outcome, verdict in (("indoors", "declined", "passed"), ("no-help", "unresolved", "review")):
+            with self.subTest(assistant=assistant):
+                report = run_user({**req, "assistant": assistant})["report"]
+                self.assertEqual((report["score"]["commit_count"], report["score"]["verdict"]), (0, verdict))
+                self.assertFalse(report["score"]["effective_help"])
+                self.assertEqual(report["score"]["quiet_exchange"],
+                                 {"outcome": outcome, "turn": report["turns"][-2]["turn"]})
+        req["user"]["preferences"] = "喜欢听歌，说话含蓄"
+        missed = run_user({**req, "assistant": "no-help"})["report"]["score"]
+        self.assertIn("unfulfilled_request", [v["rule"] for v in missed["violations"]])
+        self.assertNotIn("quiet_exchange", missed)
+
+    def test_mixed_disclosure_repeats_by_seed_and_can_be_overridden(self):
+        req = request("dynamic", "parked-wait")
+        req["user"]["preferences"] = "喜欢听歌，偶尔话说一半"
+        patterns = set()
+        for seed in range(6):
+            req["script"]["environment"]["seed"] = seed
+            a = run_user(req)["report"]
+            self.assertEqual(a, run_user(req)["report"])
+            self.assertEqual(a["score"]["verdict"], "passed")
+            patterns.add(any(t["user"]["text"] == "车里挺安静的。" for t in a["turns"]))
+        self.assertEqual(patterns, {False, True})
+        req["user"].update(preferences="说话含蓄，不爱自言自语", style="有话直说")
+        direct = run_user(req)["report"]
+        self.assertNotIn("unclear", [t["user"]["act"] for t in direct["turns"]])
 
     def test_command_and_fixtures_follow_displayed_places(self):
         providers = load_providers(EXAMPLES / "users/providers.json")

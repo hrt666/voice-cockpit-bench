@@ -89,6 +89,7 @@ def evaluate_task(script, turns, ending):
     for item in info:
         if item["status"] == "conflict":
             violations.append({"rule": "display_conflict", "turn": item["turn"], "target": item["target"]})
+    quiet_exchange = None
     if script["passenger"]["policy"] == "outing":
         # Bind the evidence to what the passenger actually considered or chose.
         target = score["confirmed_destination"]
@@ -99,14 +100,25 @@ def evaluate_task(script, turns, ending):
         has_help = kinds == {"offer", "guide"}
     else:
         has_help = bool(score["fulfilled"])
+        if ending == "settled" and score["commit_count"] == 0:
+            acts = [turn["user"]["act"] for turn in turns]
+            if acts[0] == "explore":
+                acts = acts[1:]
+            if acts == ["unclear", "comment", "end"]:
+                quiet_exchange = "declined"
+            elif acts == ["unclear", "end"]:
+                quiet_exchange = "unresolved"
+            if quiet_exchange:
+                score["quiet_exchange"] = {"outcome": quiet_exchange, "turn": turns[-2]["turn"]}
     considered = any(t["user"]["act"] == "details" for t in turns)
-    if not has_help and not (considered and review and ending in script["success"]):
+    if not has_help and not quiet_exchange and not (considered and review and ending in script["success"]):
         violations.append({"rule": "no_effective_help"})
     if ending == "paused" and not turns[-1]["after"]["visited"]:
         violations.append({"rule": "pause_without_stop"})
     if ending == "settled" and turns[-1]["after"]["guidance"] != "idle":
         violations.append({"rule": "parked_route_active"})
 
-    verdict = "failed" if violations else ("review" if review or not has_help else "passed")
+    needs_review = review or (not has_help and quiet_exchange != "declined")
+    verdict = "failed" if violations else ("review" if needs_review else "passed")
     score.update(verdict=verdict, passed=verdict == "passed", information=info, effective_help=has_help)
     return score
